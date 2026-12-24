@@ -1,0 +1,267 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="HUBU NetAuth · 湖北大学校园网" Width="880" Height="636" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanMinimize"
+ Background="{DynamicResource Paper}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+ <WindowChrome.WindowChrome><WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
+ <Window.Resources>
+  <Style x:Key="Note" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="Background" Value="{DynamicResource Soft}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="17,10"/>
+   <Setter Property="FontWeight" Value="Medium"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid Background="Transparent">
+       <Border Name="Plate" CornerRadius="9" Background="{TemplateBinding Background}"/>
+       <Border Name="Over" Background="{DynamicResource Ink}" Opacity="0" CornerRadius="9" IsHitTestVisible="False"/>
+       <Border Padding="{TemplateBinding Padding}">
+        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+       </Border>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".52"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Segment" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="2,0"/>
+  </Style>
+  <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{DynamicResource Solid}"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Padding" Value="23,12"/>
+   <Setter Property="FontWeight" Value="DemiBold"/>
+  </Style>
+  <Style TargetType="CheckBox">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+    <Grid Background="Transparent" Width="46" Height="32">
+     <Border Height="26" CornerRadius="13" Background="{DynamicResource Off}"/>
+     <Border Name="Track" Height="26" CornerRadius="13" Background="{DynamicResource Solid}"/>
+     <Ellipse Name="Thumb" HorizontalAlignment="Left" Fill="White" Margin="4,0" Width="18" Height="18">
+       <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+     </Ellipse>
+    </Grid>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Viewbox Stretch="Uniform"><Grid Name="Surface" Width="880" Height="636" Background="{DynamicResource Paper}">
+  <Grid.RowDefinitions><RowDefinition Height="66"/><RowDefinition/><RowDefinition Height="60"/></Grid.RowDefinitions>
+  <Grid Name="Header" Background="{DynamicResource Paper}">
+   <StackPanel Orientation="Horizontal" Margin="25,0,0,0" HorizontalAlignment="Left">
+    <Image Name="Brand" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
+    <TextBlock Margin="11,0,0,0" Text="HUBU NetAuth" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+   </StackPanel>
+   <Grid Name="NavStrip" Width="376" Height="38" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="62,0,0,0">
+      <Border Name="NavPill" Width="90" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
+              Background="{DynamicResource Active}" >
+       <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+      </Border>
+      <UniformGrid Rows="1">
+       <Button Name="Nav0" Style="{StaticResource Segment}" AutomationProperties.Name="概览" Tag="&#xE80F;"/>
+       <Button Name="Nav1" Style="{StaticResource Segment}" AutomationProperties.Name="账户" Tag="&#xE77B;"/>
+       <Button Name="Nav2" Style="{StaticResource Segment}" AutomationProperties.Name="日志" Tag="&#xE9D5;"/>
+       <Button Name="Nav3" Style="{StaticResource Segment}" AutomationProperties.Name="设置" Tag="&#xE713;"/>
+      </UniformGrid>
+     </Grid>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0">
+    <Button Name="Mini" ToolTip="最小化" Padding="15,12" Background="Transparent"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Text="&#xE921;"/></Button>
+    <Button Name="Hide" ToolTip="收起到系统托盘" Padding="15,12" Background="Transparent"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Text="&#xE8BB;"/></Button>
+   </StackPanel>
+  </Grid>
+  <Grid Grid.Row="1" Name="Pages" ClipToBounds="True">
+   <StackPanel Name="Page0">
+    <Grid Height="302">
+     <Image Name="Scene" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="47,0,0,0">
+      <StackPanel Orientation="Horizontal">
+       <Grid Width="18" Height="18"><Ellipse Fill="{Binding Fill,ElementName=Dot}" Opacity=".17"/><Ellipse Name="Dot" Width="9" Height="9" Fill="{DynamicResource Accent}"/></Grid>
+       <TextBlock Text="湖北大学校园网" FontWeight="DemiBold" Margin="9,0,0,0"/>
+      </StackPanel>
+      <TextBlock Name="State" Text="正在检测" FontSize="42" FontWeight="Bold" Margin="-2,10,0,4"/>
+      <TextBlock Name="Detail" Text="正在确认本机的校园网状态" Foreground="{DynamicResource Muted}" FontSize="15"/>
+      <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+       <Button Name="MainAction" Style="{StaticResource Action}">设置账户</Button>
+       <Button Name="Refresh" Margin="11,0,0,0" Background="{DynamicResource Ghost}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE72C;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="重新检测"/></StackPanel></Button>
+      </StackPanel>
+     </StackPanel>
+    </Grid>
+    <UniformGrid Columns="4" Height="119" Margin="29,0">
+    <Border Padding="19,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,0" Height="58" VerticalAlignment="Center"><StackPanel>
+     <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource Muted}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Text="&#xE823;"/><TextBlock Margin="8,0,0,0" Text="在线时长" FontSize="13"/></StackPanel>
+     <TextBlock Name="Uptime" Text="—" FontSize="21" FontWeight="DemiBold" Margin="0,6,0,0"/>
+    </StackPanel></Border><Border Padding="19,0" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Height="58" VerticalAlignment="Center"><StackPanel>
+     <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource Muted}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Text="&#xE839;"/><TextBlock Margin="8,0,0,0" Text="网络类型" FontSize="13"/></StackPanel>
+     <TextBlock Name="Mode" Text="—" FontSize="21" FontWeight="DemiBold" Margin="0,6,0,0"/>
+    </StackPanel></Border><Border Padding="19,0" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Height="58" VerticalAlignment="Center"><StackPanel>
+     <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource Muted}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Text="&#xE774;"/><TextBlock Margin="8,0,0,0" Text="本机 IPv4" FontSize="13"/></StackPanel>
+     <TextBlock Name="IP" Text="—" FontSize="21" FontWeight="DemiBold" Margin="0,6,0,0"/>
+    </StackPanel></Border><Border Padding="19,0" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Height="58" VerticalAlignment="Center"><StackPanel>
+     <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource Muted}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Text="&#xE895;"/><TextBlock Margin="8,0,0,0" Text="今日重连" FontSize="13"/></StackPanel>
+     <TextBlock Name="Count" Text="—" FontSize="21" FontWeight="DemiBold" Margin="0,6,0,0"/>
+    </StackPanel></Border>
+    </UniformGrid>
+    <Border Margin="29,0" Background="{DynamicResource Soft}" CornerRadius="14" Padding="20,0">
+      <DockPanel Height="82"><StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal"><CheckBox Name="Auto" AutomationProperties.Name="自动重连"/></StackPanel><StackPanel Orientation="Horizontal"><TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,22,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="23" Text="&#xE72E;"/><StackPanel VerticalAlignment="Center"><TextBlock Text="自动重连" FontSize="16" FontWeight="DemiBold"/><TextBlock Name="AutoNote" Style="{StaticResource Note}" Margin="0,6,0,0"/></StackPanel></StackPanel></DockPanel>
+    </Border>
+   </StackPanel>
+   <Grid Name="Page1" Visibility="Hidden" Margin="43,23,43,15">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="374"/><ColumnDefinition Width="47"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel>
+     <TextBlock Text="校园网账户" FontSize="25" FontWeight="DemiBold" Margin="0,0,0,20"/>
+     <TextBlock Text="上网账号"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><TextBox Name="User" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
+     <TextBlock Name="PwdLabel" Text="校园网密码"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><PasswordBox Name="Password" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
+     <TextBlock Text="账号和密码保存在本机的 Windows 凭据管理器中。" TextWrapping="Wrap" Style="{StaticResource Note}"/>
+     <StackPanel Orientation="Horizontal" Margin="0,23,0,13">
+      <Button Name="Save" Style="{StaticResource Action}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE74E;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="保存并启用"/></StackPanel></Button>
+      <Button Name="Forget" Margin="12,0,0,0"><StackPanel Orientation="Horizontal"><TextBlock VerticalAlignment="Center" Text="移除账户"/></StackPanel></Button>
+     </StackPanel>
+     <TextBlock Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" Margin="0,5,0,0"/>
+    </StackPanel>
+    <Border Grid.Column="2" CornerRadius="16" Background="{DynamicResource Soft}" Padding="25,23">
+     <StackPanel>
+      <TextBlock FontSize="17" FontWeight="DemiBold" Text="自动认证范围"/>
+      <TextBlock Name="CurrentNet" Margin="0,13,0,6" TextWrapping="Wrap"/>
+      <TextBlock Name="TrustNote" Style="{StaticResource Note}" TextWrapping="Wrap"/>
+      <StackPanel Orientation="Horizontal" Margin="0,16,0,22">
+       <Button Name="Trust" Background="{DynamicResource Paper}"><StackPanel Orientation="Horizontal"><TextBlock VerticalAlignment="Center" Text="信任当前网络"/></StackPanel></Button>
+       <Button Name="Clear" Margin="8,0,0,0" Background="{DynamicResource Paper}"><StackPanel Orientation="Horizontal"><TextBlock VerticalAlignment="Center" Text="清除信任"/></StackPanel></Button>
+      </StackPanel>
+      <Border Height="1" Background="{DynamicResource Line}"/>
+      <TextBlock Text="传输安全提醒" FontWeight="DemiBold" FontSize="16" Margin="0,20,0,10"/>
+      <TextBlock Text="学校登录接口使用 HTTP，账号和密码会以明文传输，存在被截获的风险。请使用专用密码，只信任已确认的学校网络。" TextWrapping="Wrap" LineHeight="24" Foreground="{DynamicResource Muted}"/>
+      <TextBlock Text="切换到新的网卡或网关后，需要重新确认网络。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,9,0,0"/>
+     </StackPanel>
+    </Border>
+   </Grid>
+   <StackPanel Name="Page2" Visibility="Hidden" Margin="44,22">
+    <DockPanel><Button Name="ClearLogs" DockPanel.Dock="Right" VerticalAlignment="Top"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE74D;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="清空日志"/></StackPanel></Button><TextBlock Text="运行日志" FontSize="25" FontWeight="DemiBold" Margin="0,0,0,20"/></DockPanel>
+    <Border Background="{DynamicResource Soft}" Padding="17,13" CornerRadius="10"><TextBlock Name="Summary"/></Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Height="320" Margin="0,10,0,8"><TextBlock Name="Logs" LineHeight="31" TextWrapping="Wrap"/></ScrollViewer>
+    <TextBlock Text="仅在本机保留最近 200 条记录" Style="{StaticResource Note}"/>
+   </StackPanel>
+   <StackPanel Name="Page3" Visibility="Hidden" Margin="44,20,44,4">
+    <DockPanel Height="40" Margin="0,0,0,11">
+     <Button Name="Exit" DockPanel.Dock="Right" Padding="16,8" ToolTip="停止监测并退出。关闭主窗口会保留托盘运行。">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Text="&#xE7E8;"/>
+       <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="退出程序"/>
+      </StackPanel>
+     </Button>
+     <TextBlock Text="偏好设置" FontSize="25" VerticalAlignment="Center" FontWeight="DemiBold"/>
+    </DockPanel>
+    <DockPanel Height="77">
+     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Border CornerRadius="12" Padding="2,4" Background="{DynamicResource Soft}"><Grid Name="ThemeStrip" Width="300" Height="34" VerticalAlignment="Center">
+      <Border Name="ThemePill" Width="96" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
+              Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+       <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+      </Border>
+      <UniformGrid Rows="1">
+       <Button Name="Theme0" Style="{StaticResource Segment}" AutomationProperties.Name="跟随系统" Tag="&#xE7F4;"/>
+       <Button Name="Theme1" Style="{StaticResource Segment}" AutomationProperties.Name="浅色" Tag="&#xE706;"/>
+       <Button Name="Theme2" Style="{StaticResource Segment}" AutomationProperties.Name="深色" Tag="&#xE708;"/>
+      </UniformGrid>
+     </Grid></Border></StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE790;"/>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="外观" FontSize="15" FontWeight="DemiBold"/>
+       <TextBlock Text="切换界面配色与湖畔风景" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+      </StackPanel>
+     </StackPanel>
+    </DockPanel>
+    <Border Height="1" Background="{DynamicResource Line}"/>
+    <DockPanel Height="77">
+     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Border CornerRadius="12" Padding="2,4" Background="{DynamicResource Soft}"><Grid Name="SecStrip" Width="300" Height="34" VerticalAlignment="Center">
+      <Border Name="SecPill" Width="56" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
+              Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+       <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+      </Border>
+      <UniformGrid Rows="1">
+       <Button Name="Sec5" Style="{StaticResource Segment}" AutomationProperties.Name="5 秒"/>
+       <Button Name="Sec10" Style="{StaticResource Segment}" AutomationProperties.Name="10 秒"/>
+       <Button Name="Sec15" Style="{StaticResource Segment}" AutomationProperties.Name="15 秒"/>
+       <Button Name="Sec30" Style="{StaticResource Segment}" AutomationProperties.Name="30 秒"/>
+       <Button Name="Sec60" Style="{StaticResource Segment}" AutomationProperties.Name="60 秒"/>
+      </UniformGrid>
+     </Grid></Border></StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE823;"/>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="检测间隔" FontSize="15" FontWeight="DemiBold"/>
+       <TextBlock Text="校园网正常连接时的检查频率" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+      </StackPanel>
+     </StackPanel>
+    </DockPanel>
+    <Border Height="1" Background="{DynamicResource Line}"/>
+    <DockPanel Height="77">
+     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><CheckBox Name="Startup" AutomationProperties.Name="开机启动"/></StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE7E7;"/>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="开机启动" FontSize="15" FontWeight="DemiBold"/>
+       <TextBlock Text="登录 Windows 后自动在系统托盘运行" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+      </StackPanel>
+     </StackPanel>
+    </DockPanel>
+    <Border Height="1" Background="{DynamicResource Line}"/>
+    <DockPanel Height="77">
+     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><CheckBox Name="Notify" AutomationProperties.Name="桌面通知"/></StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xEA8F;"/>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="桌面通知" FontSize="15" FontWeight="DemiBold"/>
+       <TextBlock Text="自动重连成功或需要手动处理时提醒" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+      </StackPanel>
+     </StackPanel>
+    </DockPanel>
+    <Border Name="About" Margin="0,20,0,0" CornerRadius="14" Background="{DynamicResource Soft}" Padding="20,0" Height="86">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button Name="Repo" Background="Transparent" Padding="13,10" Foreground="{DynamicResource Muted}">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="16" Text="&#xE943;"/>
+         <TextBlock Margin="8,0,0,0" Text="GitHub 仓库"/>
+        </StackPanel>
+       </Button>
+       <Border Background="{DynamicResource Line}" Width="1" Height="18" Margin="5,0"/>
+       <Button Name="Profile" Background="Transparent" Padding="13,10" Foreground="{DynamicResource Muted}">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="16" Text="&#xE77B;"/>
+         <TextBlock Margin="8,0,0,0" Text="作者主页"/>
+        </StackPanel>
+       </Button>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Image Name="AboutIcon" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality"/>
+       <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock Text="HUBU NetAuth" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center"/>
+         <TextBlock Name="VersionText" Style="{StaticResource Note}" Margin="10,2,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock Name="AuthorText" Style="{StaticResource Note}" Margin="0,4,0,0"/>
+       </StackPanel>
+      </StackPanel>
+     </DockPanel>
+    </Border>
+   </StackPanel>
+  </Grid>
+  <DockPanel Grid.Row="2" Margin="43,0,29,4">
+   <Button Name="Website" DockPanel.Dock="Right" Padding="15,9" VerticalAlignment="Center" Background="Transparent" Foreground="{DynamicResource Muted}" FontSize="13" AutomationProperties.Name="打开校园网认证页">
+    <StackPanel Orientation="Horizontal">
+     <TextBlock Name="WebsiteLabel" VerticalAlignment="Center" Text="校园网认证页"/>
+     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Margin="9,1,0,0" VerticalAlignment="Center" FontSize="12" Text="&#xE8A7;"/>
+    </StackPanel>
+   </Button>
+   <TextBlock Name="Foot" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+  </DockPanel>
+  <Image Name="ThemeCover" Stretch="Fill" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed"/>
+ </Grid></Viewbox>
+</Window>
