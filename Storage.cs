@@ -47,6 +47,8 @@ internal static class Vault {
 internal class Options {
     public bool Auto {get;set;}
     public bool Notify {get;set;}=true;
+    public bool CheckUpdates {get;set;}=true;
+    public long LastUpdateCheckUtc {get;set;}
     public int Seconds {get;set;}=10;
     public int Theme {get;set;}
     public List<string> Trusted {get;set;}=new List<string>();

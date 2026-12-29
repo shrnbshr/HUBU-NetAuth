@@ -21,9 +21,9 @@ using Forms=System.Windows.Forms;
 using State=Hubu.Reply.State;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("1.1.0.0")]
-[assembly:AssemblyFileVersion("1.1.0.0")]
-[assembly:AssemblyInformationalVersion("V1.1.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyFileVersion("1.2.0.0")]
+[assembly:AssemblyInformationalVersion("V1.2.0")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -190,8 +190,8 @@ internal partial class App {
         }
         PrepareStrip("Nav");PrepareStrip("Theme");PrepareStrip("Sec");
         SetupTrayPanel();About();WireMotion(w);
-        Theme(opt.Theme);Bind();Page(0);Stats();UpdateAccount();
-        foreach(var box in new[]{Box("Auto"),Box("Notify"),Box("Startup"),trayAuto})WireSwitch(box);
+        Theme(opt.Theme);Bind();BindUpdates();Page(0);Stats();UpdateAccount();
+        foreach(var box in new[]{Box("Auto"),Box("Notify"),Box("Startup"),Box("CheckUpdates"),trayAuto})WireSwitch(box);
         if(demo)return;
         StartTray();
         w.Closing+=(s,e)=>{if(!quitting){e.Cancel=true;Hide();}};
@@ -212,7 +212,10 @@ internal partial class App {
         due=DateTime.UtcNow.AddSeconds(1);
     }
     void Quit(){
-        quitting=true;timer.Stop();cancel?.Cancel();trayPanel.Close();tray.Visible=false;tray.Dispose();trayIcon.Dispose();portal?.Dispose();
+        if(installing)return;
+        if(downloading){exitAfterDownload=true;updateCancel?.Cancel();return;}
+        updateCancel?.Cancel();
+        quitting=true;timer?.Stop();cancel?.Cancel();trayPanel.Close();tray?.Dispose();trayIcon?.Dispose();portal?.Dispose();
         SystemEvents.PowerModeChanged-=Power;SystemEvents.UserPreferenceChanged-=Pref;NetworkChange.NetworkAddressChanged-=Change;
         Application.Current.Shutdown();
     }
@@ -274,6 +277,7 @@ internal partial class App {
             }
             retry.Success();submitted=default;
             Display("已连接",reply.dialCode=="ok:dialup"?"校园网认证通过，运营商拨号成功":"校园网认证通过",true);
+            if(!preview && opt.CheckUpdates && DateTime.UtcNow>=nextUpdate)CheckRelease(true);
             return;
         }
         if(state==State.Dialing){Display("等待拨号","校园网已认证，正在等待运营商响应");due=DateTime.UtcNow.AddSeconds(4);return;}
@@ -336,6 +340,7 @@ internal partial class App {
     }
     [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
     [STAThread] public static void Main(string[] args){
+        if(args.Length>0 && args[0]=="--apply"){Environment.ExitCode=Install.Apply(args);return;}
         if(args.Contains("--diagnose")){
             // Read-only package smoke test. No stored credentials, settings or log writes.
             Environment.ExitCode=10;
@@ -371,8 +376,13 @@ internal partial class App {
                 if(!args.Contains("--tray"))ui.Show();
                 var wait=ThreadPool.RegisterWaitForSingleObject(open,(s,t)=>ui.w.Dispatcher.BeginInvoke(new Action(ui.Show)),null,-1,false);
                 ui.w.Dispatcher.BeginInvoke(new Action(()=>ui.Run(false)));
+                app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                    if(Install.Acknowledge(args) && args[0]=="--restored")
+                        MessageBox.Show("更新未完成，已恢复原版本。","HUBU NetAuth");
+                }));
                 app.Run();wait.Unregister(null);
             }catch(Exception ex){
+                if(args.Contains("--updated")){Environment.ExitCode=8;return;}
                 MessageBox.Show("程序启动或运行失败。"+ex.GetBaseException().GetType().Name,"HUBU NetAuth");
             }
         }

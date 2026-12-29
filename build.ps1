@@ -1,4 +1,4 @@
-param([switch]$Tests,[switch]$Icon,[switch]$CompileTests)
+param([switch]$Tests,[switch]$Icon,[switch]$CompileTests,[switch]$TestUpdate)
 $ErrorActionPreference="Stop"
 Set-Location -LiteralPath $PSScriptRoot
 $ref = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
@@ -15,15 +15,18 @@ if($Icon -or !(Test-Path -LiteralPath 'hubu.ico')){
 }
 $sources = @('Portal.cs','Storage.cs')
 if(Test-Path 'App.cs'){
-  $sources+=@('App.cs','Motion.cs','Tray.cs','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
+  $sources+=@('App.cs','Motion.cs','Tray.cs','Updates.cs','Install.cs','UpdatePanel.cs','/resource:update.pub','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
   dotnet $compiler @flags /target:winexe /main:Hubu.App /out:dist/HUBU-NetAuth.exe @sources
   if($LASTEXITCODE){throw 'Build failed'}
 }
-if($Tests -or $CompileTests){
-  dotnet $compiler @flags /define:TEST /target:exe /main:Hubu.Tests /out:obj/Tests.exe @sources Tests.cs MotionTests.cs
+if($Tests -or $CompileTests -or $TestUpdate){
+  dotnet $compiler @flags /define:TEST /target:exe /main:Hubu.Tests /out:obj/Tests.exe @sources Tests.cs MotionTests.cs UpdateTests.cs
   if($LASTEXITCODE){throw 'Test build failed'}
   if($Tests){
     & .\obj\Tests.exe
     if($LASTEXITCODE){throw 'Test failed'}
+  }
+  if($TestUpdate){
+    & .\test-update.ps1 -Flags $flags -Sources $sources -Compiler $compiler
   }
 }

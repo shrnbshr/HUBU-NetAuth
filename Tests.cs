@@ -102,6 +102,11 @@ class Tests {
         try{
             var ct=CancellationToken.None;
 #if TEST
+            if(args.Length>0 && args[0]=="--live-update"){
+                UpdateTests.Live().GetAwaiter().GetResult();
+                return;
+            }
+            UpdateTests.CheckManifest();
             if(args.Length>0 && args[0]=="--motion"){
                 App.ExerciseMotion();
                 return;

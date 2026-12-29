@@ -52,7 +52,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.1.0","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.2.0","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -167,6 +167,30 @@ internal partial class App {
         Expect(null);
         Trace("Passed: tray hold, refresh, moving across rows, keyboard to mouse, pointer exit and reopening");
     }
+    async Task CheckUpdatePanel(FrameworkElement root){
+        keyboardAction=true;Page(3);
+        ShowOffer(new UpdateInfo{version="1.3.0",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
+        Assert(Part("UpdateBadge").IsVisible && B("UpdateButton").IsEnabled,"update badge");
+        foreach(int theme in new[]{1,2}){
+            keyboardAction=true;Theme(theme);keyboardAction=false;
+            SaveView(root,"offer"+theme);
+            TestClick(B("UpdateButton"));
+            await Task.Delay(280);
+            var panel=Part("UpdateLayer");
+            Assert(panel.IsVisible && panel.Opacity==1 && cardSlide.Y==0,"update dialog entrance");
+            SaveView(root,"dialog"+theme);
+            Part("DownloadMeter").Visibility=Visibility.Visible;
+            Text("UpdateMessage").Text="";
+            B("UpdateLater").Content="取消下载";B("UpdateConfirm").Content="下载中…";
+            B("UpdateConfirm").IsEnabled=false;
+            Meter(1620000,1.4);await Task.Delay(200);
+            Assert(Math.Abs(barScale.ScaleX-.6)<.01,"update progress");
+            SaveView(root,"downloading"+theme);
+            TestClick(B("UpdateLater"));await Task.Delay(220);
+            Assert(!panel.IsVisible,"update dialog did not close");
+        }
+        Trace("Passed: version badge, update modal, progress and dismissal in both themes");
+    }
     async Task CheckMotion(){
         var root=(FrameworkElement)w.Content;
         var cover=Find<Image>("ThemeCover");
@@ -277,6 +301,7 @@ internal partial class App {
         await Task.Delay(220);
         Assert(trayPanel.IsVisible && MenuPart<Grid>("TrayCard").Opacity==1,"reopening tray");
         DismissTray();
+        await CheckUpdatePanel(root);
     }
 }
 }

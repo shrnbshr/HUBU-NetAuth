@@ -70,6 +70,8 @@
        <Button Name="Nav2" Style="{StaticResource Segment}" AutomationProperties.Name="日志" Tag="&#xE9D5;"/>
        <Button Name="Nav3" Style="{StaticResource Segment}" AutomationProperties.Name="设置" Tag="&#xE713;"/>
       </UniformGrid>
+      <Ellipse Name="UpdateBadge" Panel.ZIndex="2" Width="7" Height="7" Margin="0,7,7,0" HorizontalAlignment="Right"
+               VerticalAlignment="Top" Fill="{DynamicResource Accent}" Visibility="Collapsed" IsHitTestVisible="False"/>
      </Grid>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0">
     <Button Name="Mini" ToolTip="最小化" Padding="15,12" Background="Transparent"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Text="&#xE921;"/></Button>
@@ -170,7 +172,7 @@
      </Button>
      <TextBlock Text="偏好设置" FontSize="25" VerticalAlignment="Center" FontWeight="DemiBold"/>
     </DockPanel>
-    <DockPanel Height="77">
+    <DockPanel Height="65">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Border CornerRadius="12" Padding="2,4" Background="{DynamicResource Soft}"><Grid Name="ThemeStrip" Width="300" Height="34" VerticalAlignment="Center">
       <Border Name="ThemePill" Width="96" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
               Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
@@ -191,7 +193,7 @@
      </StackPanel>
     </DockPanel>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="77">
+    <DockPanel Height="65">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Border CornerRadius="12" Padding="2,4" Background="{DynamicResource Soft}"><Grid Name="SecStrip" Width="300" Height="34" VerticalAlignment="Center">
       <Border Name="SecPill" Width="56" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
               Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
@@ -214,7 +216,7 @@
      </StackPanel>
     </DockPanel>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="77">
+    <DockPanel Height="65">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><CheckBox Name="Startup" AutomationProperties.Name="开机启动"/></StackPanel>
      <StackPanel Orientation="Horizontal">
       <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE7E7;"/>
@@ -225,7 +227,7 @@
      </StackPanel>
     </DockPanel>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="77">
+    <DockPanel Height="65">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><CheckBox Name="Notify" AutomationProperties.Name="桌面通知"/></StackPanel>
      <StackPanel Orientation="Horizontal">
       <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xEA8F;"/>
@@ -235,7 +237,18 @@
       </StackPanel>
      </StackPanel>
     </DockPanel>
-    <Border Name="About" Margin="0,20,0,0" CornerRadius="14" Background="{DynamicResource Soft}" Padding="20,0" Height="86">
+    <Border Height="1" Background="{DynamicResource Line}"/>
+    <DockPanel Height="65">
+     <CheckBox Name="CheckUpdates" AutomationProperties.Name="自动检查更新" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE895;"/>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="自动检查更新" FontSize="15" FontWeight="DemiBold"/>
+       <TextBlock Text="联网后每天检查一次，下载前会先询问你" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+      </StackPanel>
+     </StackPanel>
+    </DockPanel>
+    <Border Name="About" Margin="0,12,0,0" CornerRadius="14" Background="{DynamicResource Soft}" Padding="20,0" Height="82">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
        <Button Name="Repo" Background="Transparent" Padding="13,10" Foreground="{DynamicResource Muted}">
@@ -251,6 +264,7 @@
          <TextBlock Margin="8,0,0,0" Text="作者主页"/>
         </StackPanel>
        </Button>
+       <Button Name="UpdateButton" Margin="14,0,0,0" Width="110" Background="{DynamicResource Paper}" Foreground="{DynamicResource Accent}" Content="检查更新"/>
       </StackPanel>
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
        <Image Name="AboutIcon" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -259,7 +273,10 @@
          <TextBlock Text="HUBU NetAuth" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center"/>
          <TextBlock Name="VersionText" Style="{StaticResource Note}" Margin="10,2,0,0" VerticalAlignment="Center"/>
         </StackPanel>
-        <TextBlock Name="AuthorText" Style="{StaticResource Note}" Margin="0,4,0,0"/>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+         <TextBlock Name="AuthorText" Style="{StaticResource Note}"/>
+         <TextBlock Name="UpdateHint" Margin="12,0,0,0" FontSize="13" Foreground="{DynamicResource Accent}" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
        </StackPanel>
       </StackPanel>
      </DockPanel>
@@ -276,5 +293,53 @@
    <TextBlock Name="Foot" FontSize="12" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
   </DockPanel>
   <Image Name="ThemeCover" Stretch="Fill" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed"/>
+  <Grid Name="UpdateLayer" Grid.RowSpan="3" Visibility="Collapsed" Opacity="0" KeyboardNavigation.TabNavigation="Cycle"
+        KeyboardNavigation.DirectionalNavigation="Contained" Background="#66071820">
+   <Grid Name="UpdateCard" Width="432" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin=".5,.5">
+    <Border CornerRadius="20" Background="{DynamicResource Paper}">
+     <Border.Effect><DropShadowEffect Color="#001922" BlurRadius="36" ShadowDepth="8" Opacity=".25"/></Border.Effect>
+    </Border>
+    <Border CornerRadius="20" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="26,25,26,23">
+     <StackPanel>
+      <DockPanel>
+       <Image Name="UpdateIcon" Width="52" Height="52" Margin="0,0,15,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Name="UpdateTitle" FontSize="21" FontWeight="DemiBold" Text="发现新版本"/>
+        <TextBlock Name="UpdateVersions" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+       </StackPanel>
+      </DockPanel>
+      <Border Margin="0,21,0,0" Background="{DynamicResource Soft}" CornerRadius="12" Padding="16,14">
+       <StackPanel>
+        <DockPanel>
+         <TextBlock Name="UpdateSize" DockPanel.Dock="Right" Style="{StaticResource Note}"/>
+         <TextBlock Text="本次更新" FontWeight="DemiBold"/>
+        </DockPanel>
+        <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,9,0,0">
+         <TextBlock Name="UpdateNotes" TextWrapping="Wrap" LineHeight="24" Foreground="{DynamicResource Muted}"/>
+        </ScrollViewer>
+       </StackPanel>
+      </Border>
+      <Grid Height="59">
+       <TextBlock Name="UpdateMessage" Style="{StaticResource Note}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+       <StackPanel Name="DownloadMeter" VerticalAlignment="Center" Visibility="Collapsed">
+        <DockPanel Margin="0,0,0,8">
+         <TextBlock Name="DownloadPercent" DockPanel.Dock="Right" FontSize="13" Foreground="{DynamicResource Accent}" FontWeight="DemiBold"/>
+         <TextBlock Name="DownloadStatus" Style="{StaticResource Note}"/>
+        </DockPanel>
+        <Grid Height="5">
+         <Border Background="{DynamicResource Line}" CornerRadius="2.5"/>
+         <Border Name="DownloadBar" Background="{DynamicResource Accent}" CornerRadius="2.5" RenderTransformOrigin="0,.5"/>
+        </Grid>
+       </StackPanel>
+      </Grid>
+      <Grid Height="41">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.4*"/></Grid.ColumnDefinitions>
+       <Button Name="UpdateLater" Content="稍后提醒"/>
+       <Button Name="UpdateConfirm" Grid.Column="2" Style="{StaticResource Action}" Content="下载并更新"/>
+      </Grid>
+     </StackPanel>
+    </Border>
+   </Grid>
+  </Grid>
  </Grid></Viewbox>
 </Window>
