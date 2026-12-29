@@ -3,6 +3,8 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -50,7 +52,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.0.0","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.1.0","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -78,6 +80,93 @@ internal partial class App {
         }));
         app.Run();
     }
+    async Task CheckPolling(FrameworkElement root){
+        var link=new Link{Ip="10.1.1.1",Key="lab",Type="以太网"};
+        opt.Trusted.Add(link.Key);
+        linksNow=()=>new System.Collections.Generic.List<Link>{link};
+        var sim=new Tests.Mock{online=true};
+        newPortal=()=>new Portal(sim);
+        await Check(false,System.Threading.CancellationToken.None);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var wave=Find<FrameworkElement>("CheckPulse");
+        var refresh=MenuPart<Button>("TrayRefresh");
+        var trayState=MenuPart<TextBlock>("TrayState");
+        var dot=Find<FrameworkElement>("Dot");
+        TestMotion=true;SlowMotion=2;
+        foreach(int theme in new[]{2,1}){
+            keyboardAction=true;Theme(theme);keyboardAction=false;
+            var gate=new TaskCompletionSource<bool>();
+            sim.statusGate=gate.Task;
+            string foot=Text("Foot").Text;
+            int polls=sim.polls;
+            SaveView(root,"poll-before"+theme);
+            Run(false);
+            TestClick(B("Refresh"));TestClick(refresh);
+            await Task.Delay(450);
+            Assert(busy && sim.polls==polls+1,"duplicate poll during check");
+            Assert(refresh.IsEnabled && B("Refresh").IsEnabled && trayState.Text=="已连接" && Text("Foot").Text==foot,
+                   "timer changed controls or text while waiting");
+            Assert(wave.Opacity>.05 && ((ScaleTransform)wave.RenderTransform).ScaleX>1 && dot.Opacity==1,"missing wave or blinking dot");
+            SaveView(root,"poll-mid"+theme);
+            gate.SetResult(true);
+            await Task.Delay(100);
+            Assert(!busy && connected && wave.Opacity>0,"fast reply cut the wave short");
+            await Task.Delay(1100);
+            Assert(wave.Opacity==0 && Text("Foot").Text.StartsWith("上次检测"),"wave or footer did not settle");
+            SaveView(root,"poll-after"+theme);
+        }
+        SlowMotion=1;TestMotion=false;
+        Run(false);
+        await Task.Delay(150);
+        Assert(wave.Opacity==0 && !busy,"reduced motion should keep a still dot");
+        TestMotion=true;
+        Run(false);await Task.Delay(120);
+        Assert(wave.Opacity>0,"instant reply lost the wave");
+        Display("未连接","测试");
+        Assert(wave.Opacity==0,"disconnected state retained a green wave");
+        Run(false);
+        await Task.Delay(100);
+        Assert(connected && !busy,"online state did not return");
+        Pulse();await Task.Delay(120);
+        keyboardAction=true;Page(1);
+        Assert(wave.Opacity==0,"pulse continued after leaving overview");
+        Run(false);await Task.Delay(120);
+        Assert(wave.Opacity==0 && !busy,"pulse started off page");
+        Page(0);keyboardAction=false;
+        Trace("Passed: steady controls, single poll, pulse in both themes, reduced motion and status changes");
+    }
+    async Task CheckTrayHighlight(){
+        Point Center(ButtonBase item)=>item.TranslatePoint(new Point(item.ActualWidth/2,item.ActualHeight/2),trayPanel);
+        void Expect(ButtonBase selected){
+            foreach(var item in trayItems){
+                var layer=(Border)item.Template.FindName("Highlight",item);
+                Assert(layer.Opacity==(item==selected?1:0),"wrong tray highlight: "+item.Name);
+            }
+        }
+        var refresh=MenuPart<Button>("TrayRefresh");
+        PointAtTray(Center(refresh));
+        await Task.Delay(650);
+        Expect(refresh);
+        TestClick(refresh);
+        PointAtTray(Center(trayAuto));
+        await Task.Delay(200);
+        Expect(trayAuto);
+        PointAtTray(new Point(1,1));
+        Expect(null);
+        foreach(var item in trayItems){
+            keyboardAction=true;HighlightTray(item);
+            Expect(item);
+            PointAtTray(Center(item));
+            trayPanel.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,0){RoutedEvent=Mouse.MouseLeaveEvent});
+            Expect(null);
+        }
+        PointAtTray(Center(refresh));
+        DismissTray();
+        OpenTray();
+        await Task.Delay(240);
+        Expect(null);
+        Trace("Passed: tray hold, refresh, moving across rows, keyboard to mouse, pointer exit and reopening");
+    }
     async Task CheckMotion(){
         var root=(FrameworkElement)w.Content;
         var cover=Find<Image>("ThemeCover");
@@ -94,6 +183,7 @@ internal partial class App {
         Text("Foot").Text="上次检测   10:20:18    ·    自动重连已开启";
         await Task.Delay(200);
         Trace("Movement OS = "+SystemParameters.ClientAreaAnimation+"   tier = "+(RenderCapability.Tier>>16));
+        await CheckPolling(root);
         TestMotion=true;SlowMotion=4;
         TestClick(B("Nav3"));await Task.Delay(235);
         Trace("Navigation at ~60 ms: x="+pill.X+", opacity="+prefs.Opacity+", outgoing="+hero.Opacity);
@@ -171,6 +261,7 @@ internal partial class App {
         Trace("Native tray window size: "+bounds.Size+" inside work area: "+working.Contains(bounds));
         Assert(working.Contains(bounds) && bounds.Width>0 && bounds.Height>0,"native menu off screen");
         Assert(MenuPart<Grid>("TrayCard").Opacity==1,"tray animation did not finish");
+        await CheckTrayHighlight();
         trayAuto.IsChecked=false;
         trayAuto.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent,trayAuto));
         Assert(!opt.Auto && autoSwitch.IsChecked==false,"tray switch did not pause monitor");

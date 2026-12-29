@@ -71,6 +71,7 @@ class Tests {
     static Link sample=new Link{Ip="10.1.1.1",Key="lab"};
     internal class Mock:HttpMessageHandler {
         public string check="0",login="0";public int posts,polls;public bool online;
+        public Task statusGate=Task.CompletedTask;
         public readonly Queue<bool> statuses=new Queue<bool>();
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
             var path=req.RequestUri.AbsolutePath;
@@ -84,6 +85,7 @@ class Tests {
                 Require(req.Headers.Contains("X-Csrf-Token"));
                 if(path.EndsWith("status")){
                     polls++;
+                    await statusGate;
                     bool current=statuses.Count>0?statuses.Dequeue():online;
                     body=current?"{\"code\":0,\"enableDial\":true,\"dialCode\":\"ok:dialup\",\"online\":{\"UserIpv4\":\"10.1.1.1\",\"AddTime\":\""+DateTimeOffset.Now.AddMinutes(-82).ToString("o")+"\"}}":"{\"code\":1,\"msg\":\"未登录\"}";
                 }

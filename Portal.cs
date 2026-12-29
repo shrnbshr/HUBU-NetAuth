@@ -97,7 +97,7 @@ internal class Portal : IDisposable {
         client.BaseAddress=new Uri(Root);
         client.Timeout=TimeSpan.FromSeconds(7);
         client.MaxResponseContentBufferSize=65536;
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("HUBU-NetAuth/1.0 (Windows)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HUBU-NetAuth/"+typeof(Portal).Assembly.GetName().Version.ToString(2)+" (Windows)");
     }
     public void Dispose()=>client.Dispose();
     public bool Current(List<Link> links)=>Network!=null && links.Any(n=>Link.Same(n,Network)) && (DateTime.UtcNow-initialized).TotalMinutes<20;

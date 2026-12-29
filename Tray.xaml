@@ -5,6 +5,12 @@
  Foreground="{DynamicResource Ink}" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
  KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
  <Window.Resources>
+  <Style x:Key="RowHighlight" TargetType="Border">
+   <Setter Property="CornerRadius" Value="9"/>
+   <Setter Property="Background" Value="{DynamicResource TrayHover}"/>
+   <Setter Property="Opacity" Value="0"/>
+   <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
   <Style TargetType="Button">
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
    <Setter Property="Height" Value="42"/>
@@ -14,16 +20,14 @@
     <Setter.Value>
      <ControlTemplate TargetType="Button">
       <Grid Background="Transparent">
-       <Border Name="Focus" Background="{DynamicResource TrayHover}" Opacity="0" CornerRadius="9"/>
-       <Border Name="Over" Background="{DynamicResource Ink}" Opacity="0" CornerRadius="9"/>
+       <Border Name="Highlight" Style="{StaticResource RowHighlight}"/>
        <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
         <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" FontSize="17" Width="30" VerticalAlignment="Center"/>
         <ContentPresenter VerticalAlignment="Center"/>
        </StackPanel>
       </Grid>
       <ControlTemplate.Triggers>
-       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Opacity" Value="1"/></Trigger>
-       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".48"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Highlight" Property="Background" Value="{DynamicResource Active}"/></Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
     </Setter.Value>
@@ -48,7 +52,7 @@
       <CheckBox.Template>
        <ControlTemplate TargetType="CheckBox">
         <Grid Background="Transparent" Height="42">
-         <Border Name="Focus" CornerRadius="9" Background="{DynamicResource TrayHover}" Opacity="0"/>
+         <Border Name="Highlight" Style="{StaticResource RowHighlight}"/>
          <DockPanel Margin="14,0,12,0" VerticalAlignment="Center">
           <Grid DockPanel.Dock="Right" Width="35" Height="20">
            <Border CornerRadius="10" Background="{DynamicResource Off}"/>
@@ -60,8 +64,7 @@
          </DockPanel>
         </Grid>
         <ControlTemplate.Triggers>
-         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Opacity" Value="1"/></Trigger>
-         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Focus" Property="Opacity" Value="1"/></Trigger>
+         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Highlight" Property="Background" Value="{DynamicResource Active}"/></Trigger>
         </ControlTemplate.Triggers>
        </ControlTemplate>
       </CheckBox.Template>

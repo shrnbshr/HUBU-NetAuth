@@ -82,7 +82,20 @@
      <Image Name="Scene" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="47,0,0,0">
       <StackPanel Orientation="Horizontal">
-       <Grid Width="18" Height="18"><Ellipse Fill="{Binding Fill,ElementName=Dot}" Opacity=".17"/><Ellipse Name="Dot" Width="9" Height="9" Fill="{DynamicResource Accent}"/></Grid>
+       <Grid Width="18" Height="18" IsHitTestVisible="False">
+        <Ellipse Name="CheckPulse" Fill="{Binding Fill,ElementName=Dot}" Opacity="0" RenderTransformOrigin=".5,.5">
+         <Ellipse.OpacityMask>
+          <RadialGradientBrush>
+           <GradientStop Offset=".46" Color="#00000000"/>
+           <GradientStop Offset=".83" Color="#66000000"/>
+           <GradientStop Offset=".91" Color="#FF000000"/>
+           <GradientStop Offset="1" Color="#00000000"/>
+          </RadialGradientBrush>
+         </Ellipse.OpacityMask>
+        </Ellipse>
+        <Ellipse Fill="{Binding Fill,ElementName=Dot}" Opacity=".17"/>
+        <Ellipse Name="Dot" Width="9" Height="9" Fill="{DynamicResource Accent}"/>
+       </Grid>
        <TextBlock Text="湖北大学校园网" FontWeight="DemiBold" Margin="9,0,0,0"/>
       </StackPanel>
       <TextBlock Name="State" Text="正在检测" FontSize="42" FontWeight="Bold" Margin="-2,10,0,4"/>
@@ -260,7 +273,7 @@
      <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Margin="9,1,0,0" VerticalAlignment="Center" FontSize="12" Text="&#xE8A7;"/>
     </StackPanel>
    </Button>
-   <TextBlock Name="Foot" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+   <TextBlock Name="Foot" FontSize="12" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
   </DockPanel>
   <Image Name="ThemeCover" Stretch="Fill" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed"/>
  </Grid></Viewbox>

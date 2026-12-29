@@ -21,9 +21,9 @@ using Forms=System.Windows.Forms;
 using State=Hubu.Reply.State;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("1.0.0.0")]
-[assembly:AssemblyFileVersion("1.0.0.0")]
-[assembly:AssemblyInformationalVersion("V1.0.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyFileVersion("1.1.0.0")]
+[assembly:AssemblyInformationalVersion("V1.1.0")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -99,7 +99,7 @@ internal partial class App {
         else if(net==null)SetAction("web","打开认证页");
         else SetAction("login","检测并登录");
         Box("Auto").IsChecked=opt.Auto;
-        SyncTray();
+        trayAuto.IsChecked=opt.Auto;
         Text("AutoNote").Text=user==""?"设置校园网账户后，可在掉线时自动登录":opt.Blocked?"认证已暂停，请检查账户后重新保存":!opt.Auto?"已暂停自动登录，仍会检测连接状态":
             net==null?"等待校园网连接":!Trusted?"请先在账户页信任当前网络":"每 "+opt.Seconds+" 秒检测一次，确认离线后自动登录";
     }
@@ -201,7 +201,7 @@ internal partial class App {
         timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
         timer.Tick+=(s,e)=>{Stats();if(!busy && DateTime.UtcNow>=due)Run(false);};timer.Start();
     }
-    void Hide(){Pwd.Clear();EndCover();w.Hide();}
+    void Hide(){Pwd.Clear();EndCover();StopPulse();w.Hide();}
     public void Show(){DismissTray();w.Show();w.WindowState=WindowState.Normal;w.Activate();}
     void Pref(object s,UserPreferenceChangedEventArgs e)=>w.Dispatcher.BeginInvoke(new Action(()=>{if(opt.Theme==0)Theme(0);}));
     void Change(object s,EventArgs e)=>w.Dispatcher.BeginInvoke(new Action(Reset));
@@ -225,15 +225,22 @@ internal partial class App {
         if(opt.Day!=day){opt.Day=day;opt.Count=0;}
         var span=DateTimeOffset.Now-(started??DateTimeOffset.Now);
         Text("Uptime").Text=started!=null && span.TotalSeconds>=0?((int)span.TotalHours).ToString("00")+span.ToString(@"\:mm\:ss"):"—";
-        Text("Mode").Text=net?.Type??"—";Text("IP").Text=net?.Ip??"—";Text("Count").Text=opt.Count+" 次";
+        Text("Count").Text=opt.Count+" 次";
     }
     void Display(string title,string note,bool ok=false){
+        if(connected!=ok)StopPulse();
         connected=ok;
         if(!ok)started=null;
         Text("State").Text=title;Text("Detail").Text=note;
+        // A session refresh can temporarily clear net. Only publish confirmed results.
+        Text("Mode").Text=net?.Type??"—";Text("IP").Text=net?.Ip??"—";
+        MenuPart<TextBlock>("TrayState").Text=title;
+        MenuPart<TextBlock>("TrayMode").Text=net?.Type??"";
         Dot();Stats();UpdateAccount();
-        if(tray!=null)tray.Text="HUBU NetAuth · "+title;
-        if(last!=title){last=title;Log(title+"   ·   "+note);}
+        if(last!=title){
+            if(tray!=null)tray.Text="HUBU NetAuth · "+title;
+            last=title;Log(title+"   ·   "+note);
+        }
     }
     bool wasOnline;
     Func<List<Link>> linksNow=Link.Candidates;
@@ -307,8 +314,9 @@ internal partial class App {
     }
     async void Run(bool manual){
         if(busy || quitting)return;
-        busy=true;B("Refresh").IsEnabled=false;SyncTray();
-        Text("Foot").Text="正在检测校园网…";
+        // The busy guard rejects duplicate clicks without disabling the focused button.
+        busy=true;
+        Pulse();
         due=DateTime.UtcNow.AddSeconds(opt.Seconds);
         cancel=new CancellationTokenSource();
         try{await Check(manual,cancel.Token);}
@@ -322,7 +330,7 @@ internal partial class App {
         }
         finally{
             if(cancel.IsCancellationRequested){portal?.Dispose();portal=null;net=null;due=DateTime.UtcNow.AddSeconds(1);}
-            cancel.Dispose();cancel=null;busy=false;B("Refresh").IsEnabled=true;SyncTray();
+            cancel.Dispose();cancel=null;busy=false;
             Text("Foot").Text="上次检测   "+DateTime.Now.ToString("HH:mm:ss")+"    ·    "+(opt.Auto&&!opt.Blocked?"自动重连已开启":"仅监测");
         }
     }

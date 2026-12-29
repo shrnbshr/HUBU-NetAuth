@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -14,6 +15,28 @@ namespace Hubu {
 internal partial class App {
     Window trayPanel;
     CheckBox trayAuto;
+    ButtonBase[] trayItems;
+    ButtonBase highlightedItem;
+    // A click also gives a button keyboard focus. Paint only the current input's row.
+    void HighlightTray(ButtonBase next){
+        if(next!=null && !trayPanel.IsAncestorOf(next))next=null;
+        if(highlightedItem==next)return;
+        Border Surface(ButtonBase item)=>(Border)item.Template.FindName("Highlight",item);
+        if(highlightedItem!=null)To(Surface(highlightedItem),Alpha,0,0,Out);
+        highlightedItem=next;
+        if(next!=null)To(Surface(next),Alpha,1,keyboardAction || !Movement ? 0 : 120,Out);
+    }
+    void PointAtTray(Point position){
+        keyboardAction=false;
+        // Hit-test the actual pointer, even while a long press holds mouse capture.
+        var hit=trayPanel.InputHitTest(position) as DependencyObject;
+        foreach(var item in trayItems){
+            if(hit==item || (hit is Visual && item.IsAncestorOf(hit))){
+                HighlightTray(item);return;
+            }
+        }
+        HighlightTray(null);
+    }
     T MenuPart<T>(string name) where T:FrameworkElement=>(T)trayPanel.FindName(name);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd,IntPtr insertAfter,int x,int y,int cx,int cy,uint flags);
@@ -23,12 +46,24 @@ internal partial class App {
         using(var stream=Resource("Tray.xaml"))trayPanel=(Window)XamlReader.Load(stream);
         trayAuto=MenuPart<CheckBox>("TrayAuto");
         MenuPart<Image>("TrayBrand").Source=w.Icon;
-        WireMotion(trayPanel);
+        trayItems=new ButtonBase[]{MenuPart<Button>("TrayOpen"),trayAuto,MenuPart<Button>("TrayRefresh"),MenuPart<Button>("TrayQuit")};
+        trayPanel.PreviewMouseMove+=(s,e)=>{
+            if(e.StylusDevice==null || e.LeftButton==MouseButtonState.Pressed)PointAtTray(e.GetPosition(trayPanel));
+        };
+        trayPanel.PreviewMouseUp+=(s,e)=>{
+            if(e.StylusDevice==null)PointAtTray(e.GetPosition(trayPanel));
+            else HighlightTray(null);
+        };
+        trayPanel.MouseLeave+=(s,e)=>{if(!keyboardAction)HighlightTray(null);};
+        trayPanel.GotKeyboardFocus+=(s,e)=>{if(keyboardAction)HighlightTray(e.NewFocus as ButtonBase);};
         trayPanel.Deactivated+=(s,e)=>{if(!quitting)DismissTray();};
         trayPanel.PreviewMouseDown+=(s,e)=>{
+            PointAtTray(e.GetPosition(trayPanel));
             if(e.OriginalSource==MenuPart<Grid>("TrayStage"))DismissTray();
         };
         trayPanel.PreviewKeyDown+=(s,e)=>{
+            keyboardAction=true;
+            HighlightTray(Keyboard.FocusedElement as ButtonBase);
             if(e.Key==Key.Escape){DismissTray();e.Handled=true;}
             else if(e.Key==Key.Down || e.Key==Key.Up){
                 var direction=e.Key==Key.Down?FocusNavigationDirection.Next:FocusNavigationDirection.Previous;
@@ -52,13 +87,8 @@ internal partial class App {
         Toggle(value);
         trayAuto.IsChecked=opt.Auto;
     }
-    void SyncTray(){
-        trayAuto.IsChecked=opt.Auto;
-        MenuPart<TextBlock>("TrayState").Text=busy?"正在检测":Text("State").Text;
-        MenuPart<TextBlock>("TrayMode").Text=net?.Type??"";
-        MenuPart<Button>("TrayRefresh").IsEnabled=!busy;
-    }
     void DismissTray(){
+        HighlightTray(null);
         if(trayPanel.IsVisible)trayPanel.Hide();
     }
     internal static Drawing.Point MenuLocation(Drawing.Rectangle area,Drawing.Point cursor,int width,int height){
@@ -74,7 +104,6 @@ internal partial class App {
         if(quitting)return;
         if(trayPanel.IsVisible){DismissTray();return;}
         keyboardAction=false;
-        SyncTray();
         var cursor=Forms.Cursor.Position;
         var screen=Forms.Screen.FromPoint(cursor);
         var hwnd=new WindowInteropHelper(trayPanel).EnsureHandle();

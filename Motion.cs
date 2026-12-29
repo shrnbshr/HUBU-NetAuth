@@ -134,6 +134,34 @@ internal partial class App {
     void Intervals()=>SelectStrip("Sec",Array.IndexOf(intervals,opt.Seconds),intervals.Length,Animate && page==3);
     void Dot()=>Find<System.Windows.Shapes.Ellipse>("Dot").Fill=ColorOf(connected?"Accent":"Warn");
 
+    void StopPulse(){
+        var wave=Find<FrameworkElement>("CheckPulse");
+        wave.BeginAnimation(Alpha,null);
+        wave.RenderTransform=Transform.Identity;
+    }
+    void Pulse(){
+        if(!connected || page!=0 || !w.IsVisible || w.WindowState==WindowState.Minimized ||
+           !Movement || SystemParameters.HighContrast)return;
+        var wave=Find<FrameworkElement>("CheckPulse");
+        if(wave.Opacity>0)return;
+        // A single wave outlives a fast request. The dot and its resting halo never change.
+        int duration=720;
+#if TEST
+        duration*=SlowMotion;
+#endif
+        var scale=new ScaleTransform();
+        wave.RenderTransform=scale;
+        var expand=new DoubleAnimation(1,1.9,TimeSpan.FromMilliseconds(duration)){
+            EasingFunction=Blend,FillBehavior=FillBehavior.Stop
+        };
+        var fade=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
+        fade.KeyFrames.Add(new EasingDoubleKeyFrame(.34,KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(duration/6)),Out));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0,KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(duration))));
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,expand);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,expand);
+        wave.BeginAnimation(Alpha,fade);
+    }
+
     void EndCover(){
         coverGeneration++;
         var layer=Find<Image>("ThemeCover");
@@ -265,6 +293,7 @@ internal partial class App {
         int sign=target>page?1:-1;
         int previous=page;
         page=target;
+        if(previous==0)StopPulse();
         if(previous>=0)EndCover();
         Pwd.Clear();Username.Text=user;
         Text("Feedback").Text="";
