@@ -289,6 +289,8 @@ internal partial class App {
 
     internal void Page(int target){
         if(target==page)return;
+        if(SigningIn)CancelLogin();
+        if(target!=1)selectedForLogin=null;
         bool animate=page>=0 && Animate;
         int sign=target>page?1:-1;
         int previous=page;
@@ -298,7 +300,7 @@ internal partial class App {
         Pwd.Clear();Username.Text=user;
         Text("Feedback").Text="";
         if(target==2)UpdateLogs();
-        if(target==1)UpdateAccount();
+        if(target==1 || previous==1)UpdateAccount();
         SelectStrip("Nav",target,4,animate);
 
         for(int i=0;i<4;i++){

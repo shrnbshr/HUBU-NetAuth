@@ -16,14 +16,14 @@ if($Icon -or !(Test-Path -LiteralPath 'hubu.ico')){
   & .\obj\Icon.exe
   if($LASTEXITCODE){throw 'Icon render failed'}
 }
-$sources = @('Portal.cs','Storage.cs','Networks.cs','CampusHttp.cs','CampusPanel.cs','CampusSession.cs')
+$sources = @('Portal.cs','Storage.cs','Networks.cs','CampusHttp.cs','CampusPanel.cs','CampusSession.cs','SignIn.cs')
 if(Test-Path 'App.cs'){
   $sources+=@('App.cs','Motion.cs','Tray.cs','Updates.cs','Install.cs','UpdatePanel.cs','/resource:update.pub','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
   dotnet $compiler @flags /target:winexe /main:Hubu.App /out:dist/HUBU-NetAuth.exe @sources
   if($LASTEXITCODE){throw 'Build failed'}
 }
 if($Tests -or $CompileTests -or $TestUpdate){
-  dotnet $compiler @flags /define:TEST /target:exe /main:Hubu.Tests /out:obj/Tests.exe @sources Tests.cs NetworkTests.cs MotionTests.cs UpdateTests.cs
+  dotnet $compiler @flags /define:TEST /target:exe /main:Hubu.Tests /out:obj/Tests.exe @sources Tests.cs NetworkTests.cs SignInTests.cs MotionTests.cs UpdateTests.cs
   if($LASTEXITCODE){throw 'Test build failed'}
   if($Tests){
     & .\obj\Tests.exe

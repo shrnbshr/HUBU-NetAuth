@@ -18,31 +18,31 @@ internal partial class App {
         getPassword=name=>{reads++;return "test#&";};
         try{
             sim.online=true;
-            await Check(false,ct);
+            await Check(ct);
             if(!connected || reads!=0 || sim.posts!=0)throw new Exception("Already connected");
 
             // One offline result, then recovery during the two-second confirmation.
             sim.statuses.Enqueue(false);
-            await Check(false,ct);
+            await Check(ct);
             if(!connected || opt.Drop!="暂无" || reads!=0 || sim.posts!=0)throw new Exception("Transient disconnect");
 
             // Both polls say offline but the new portal session already sees a connection.
             sim.statuses.Enqueue(false);
             sim.statuses.Enqueue(false);
-            await Check(false,ct);
-            await Check(false,ct);
+            await Check(ct);
+            await Check(ct);
             if(!connected || opt.Count!=0 || reads!=0 || sim.posts!=0)throw new Exception("Session recovered before login");
 
             sim.online=false;
             int before=sim.polls;
-            await Check(false,ct);
+            await Check(ct);
             if(connected || sim.polls-before!=3 || reads!=1 || sim.posts!=2 || opt.Count!=0)
                 throw new Exception("Expected exactly one login after confirmed eviction");
             sim.online=true;
             NetworkChanged(null);
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            await Check(false,ct);
-            await Check(false,ct);
+            await Check(ct);
+            await Check(ct);
             if(!connected || reads!=1 || sim.posts!=2 || opt.Count!=1)throw new Exception("Repeated reconnect after eviction");
             Console.WriteLine("Passed: transient loss, recovery before login, confirmed eviction and one successful reconnect");
         }finally{portal?.Dispose();}
@@ -54,15 +54,15 @@ internal partial class App {
         linksNow=()=>new List<Link>{link};
         newPortal=create;
         getPassword=name=>"test#&";
-        await Check(false,ct);
+        await Check(ct);
         if(posts()!=0 || connected)throw new Exception("Untrusted network");
         opt.Remember(link,"有线网络");
-        await Check(false,ct);
+        await Check(ct);
         if(posts()!=2 || connected)throw new Exception("Missing login");
-        await Check(false,ct);
+        await Check(ct);
         if(posts()!=2)throw new Exception("Repeated login");
         setOnline();
-        await Check(false,ct);await Check(false,ct);
+        await Check(ct);await Check(ct);
         if(!connected || posts()!=2 || opt.Count!=1)throw new Exception("Not reconnected");
         Text("Foot").Text="上次检测   10:20:18    ·    自动重连已开启";
         Console.WriteLine("Passed: untrusted network, offline recheck, login, cooldown, online, count");
@@ -82,6 +82,8 @@ class Tests {
     internal class Mock:HttpMessageHandler {
         public string check="0",login="0";public int posts,polls;public bool online;
         public Task statusGate=Task.CompletedTask;
+        public string account="test",checkBody,loginBody;
+        public readonly Queue<string> replies=new Queue<string>();
         public string ip="10.1.1.1",redirect,statusBody;
         public int requests;
         public Action<string> sent;
@@ -99,19 +101,20 @@ class Tests {
                 return redir;
             }
             var body="{\"csrf_token\":\"example\"}";
-            string session="{\"code\":0,\"authCode\":\"ok:radius\",\"enableDial\":true,\"dialCode\":\"ok:dialup\",\"online\":{\"UserIpv4\":\""+ip+"\",\"AddTime\":\""+DateTimeOffset.Now.AddMinutes(-82).ToString("o")+"\"}}";
+            string session="{\"code\":0,\"authCode\":\"ok:radius\",\"enableDial\":true,\"dialCode\":\"ok:dialup\",\"online\":{\"Username\":\""+account+"\",\"UserIpv4\":\""+ip+"\",\"AddTime\":\""+DateTimeOffset.Now.AddMinutes(-82).ToString("o")+"\"}}";
             if(path!="/api/csrf-token"){
                 Require(req.Headers.Contains("X-Csrf-Token"));
                 if(path.EndsWith("status")){
                     polls++;
                     await statusGate;
                     bool current=statuses.Count>0?statuses.Dequeue():online;
-                    body=statusBody??(current?session:"{\"code\":1,\"msg\":\"未登录\"}");
+                    body=replies.Count>0?replies.Dequeue():statusBody??(current?session:"{\"code\":1,\"msg\":\"未登录\"}");
                 }
                 else {
                     Require(req.Method==HttpMethod.Post && (await req.Content.ReadAsStringAsync()).Contains("password=test%23%26"));
                     posts++;
-                    body=path.EndsWith("check")?"{\"code\":0,\"isChangePwd\":\""+check+"\"}":login=="0"?session:"{\"code\":"+login+"}";
+                    body=path.EndsWith("check")?checkBody??"{\"code\":0,\"isChangePwd\":\""+check+"\"}":
+                        loginBody??(login=="0"?session:"{\"code\":"+login+"}");
                 }
             }
             return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(body,Encoding.UTF8,"application/json")};
@@ -181,6 +184,11 @@ class Tests {
             Exception failure=null;
             ui.w.Dispatcher.BeginInvoke(new Action(async ()=>{
                 try{
+                    if(args.Length>0 && args[0]=="--home"){
+                        await new App(true).ObserveLocalOnly();return;
+                    }
+                    await new App(true).SignInScenarios();
+                    if(args.Length>0 && args[0]=="--sign-in")return;
                     await new App(true).CheckNetworks();
                     await new App(true).SimulateEviction(new Mock(),sample);
                     await ui.Simulate(()=>new Portal(sim),sample,()=>sim.online=true,()=>sim.posts);
@@ -190,6 +198,7 @@ class Tests {
             }));
             System.Windows.Threading.Dispatcher.PushFrame(frame);
             if(failure!=null)throw failure;
+            if(args.Length>0 && (args[0]=="--home" || args[0]=="--sign-in"))return;
             ui.w.Width=880;ui.w.Height=636;
             foreach(int theme in new[]{1,2}){
                 ui.Theme(theme);

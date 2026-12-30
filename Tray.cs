@@ -76,7 +76,7 @@ internal partial class App {
         };
         MenuPart<Button>("TrayOpen").Click+=(s,e)=>Show();
         MenuPart<Button>("TrayRefresh").Click+=(s,e)=>{
-            if(!busy)Run(false);
+            if(!busy)Run();
         };
         MenuPart<Button>("TrayQuit").Click+=(s,e)=>Quit();
         trayAuto.Click+=(s,e)=>TrayToggle();

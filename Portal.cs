@@ -13,6 +13,7 @@ namespace Hubu {
 internal class Reply {
     public int? code {get;set;}
     public string authCode {get;set;}
+    public string authMsg {get;set;}
     public string msg {get;set;}
     public string dialCode {get;set;}
     public bool? enableDial {get;set;}
@@ -20,34 +21,55 @@ internal class Reply {
     public string isChangePwd {get;set;}
     public string csrf_token {get;set;}
     public enum State { Unknown, Online, Offline, Dialing, DialError }
+    public bool ForAccount(string name)=>!string.IsNullOrWhiteSpace(name) &&
+        string.Equals(online?.Username,name,StringComparison.Ordinal);
+    public bool MatchesDevice(Link link)=>link!=null && link.CanProbe &&
+        (string.IsNullOrEmpty(online?.UserIpv4) || online.UserIpv4==link.Ip) &&
+        (string.IsNullOrEmpty(online?.UserMac) || Link.NormalizeMac(online.UserMac)==link.Mac);
     public State Classify(Link link){
-        if(link==null || !link.CanProbe)return State.Unknown;
-        if(online!=null && ((!string.IsNullOrEmpty(online.UserIpv4) && online.UserIpv4!=link.Ip) ||
-           (!string.IsNullOrEmpty(online.UserMac) && Link.NormalizeMac(online.UserMac)!=link.Mac)))return State.Unknown;
+        if(!MatchesDevice(link) || LoginIssue.Challenge(this)!=null)return State.Unknown;
         if(code==0 && authCode=="ok:radius" && online?.UserIpv4==link.Ip && enableDial.HasValue){
+            if(Contains("密码错误","认证失败","未登录","不在线","未认证","已下线"))return State.Unknown;
+            if(!enableDial.Value && !string.IsNullOrEmpty(dialCode) && dialCode!="ok:dialup")return State.Unknown;
             if(enableDial.Value && dialCode!="ok:dialup")return string.IsNullOrEmpty(dialCode)?State.Dialing:State.DialError;
             return State.Online;
         }
         // An error, unknown status or wrong device must never trigger a credential request.
-        if(code!=null && code!=0 && authCode!="ok:radius" && dialCode!="ok:dialup" &&
-           Contains("未登录","未登陆","离线","不在线","未在线","未认证","下线","未上线","未连接") &&
-           !Contains("已在线","已登录","已登陆","已认证","未下线","请勿","正在登录") &&
+        if(code.HasValue && code!=0 && authCode!="ok:radius" && string.IsNullOrEmpty(dialCode) &&
+           string.IsNullOrEmpty(online?.Username) &&
+           Contains("未登录","未登陆","离线","不在线","未在线","未认证","已下线","被挤下线","被迫下线","未上线","未连接") &&
+           !Contains("已在线","已登录","已登陆","已认证","未下线","请勿","正在登录","其他设备","改密","已上线","需验证","非离线","并未离线","未离线","请先下线","并非","取消") &&
            !Contains("错误","失效","超时","异常","失败","令牌","频繁","验证码","限制","禁止","过期","无效","繁忙","CSRF","csrf"))return State.Offline;
         return State.Unknown;
     }
-    public bool Contains(params string[] words)=>words.Any(w=>(msg??"").Contains(w));
+    public bool Contains(params string[] words)=>words.Any(w=>(msg??"").Contains(w) || (authMsg??"").Contains(w));
 }
 internal class Online {
+    public string Username {get;set;}
     public string UserIpv4 {get;set;}
     public string UserMac {get;set;}
     public string AddTime {get;set;}
 }
+internal sealed class LoginIssue {
+    internal readonly string Message;
+    internal readonly bool NeedsPage;
+    internal LoginIssue(string message,bool web=false){Message=message;NeedsPage=web;}
+    internal static LoginIssue Challenge(Reply answer){
+        if(answer.code==2 || answer.Contains("验证码"))return new LoginIssue("需要验证码，请在校园网认证页完成登录",true);
+        if(answer.isChangePwd=="1" || answer.Contains("修改密码","强制改密","密码已过期"))
+            return new LoginIssue("请先在校园网认证页修改密码",true);
+        if(answer.Contains("二次验证","身份验证","验证身份","账号异常","账户异常","账号冻结","账号锁定","额外验证","实名认证"))
+            return new LoginIssue("请在校园网认证页完成账户验证",true);
+        return null;
+    }
+}
+
 internal class Portal : IDisposable {
     internal const string Root="http://122.204.223.188";
     HttpClient client;
     readonly HttpMessageHandler handler;
     Func<bool> current;
-    readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=65536};
+    readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=65536,RecursionLimit=16};
     string csrf,referer;
     string nas;
     DateTime initialized;
@@ -110,28 +132,63 @@ internal class Portal : IDisposable {
                 if(response.StatusCode!=HttpStatusCode.OK)throw new InvalidDataException();
                 if(!string.Equals(response.Content.Headers.ContentType?.MediaType,"application/json",StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException();
-                return json.Deserialize<Reply>(await response.Content.ReadAsStringAsync())??throw new InvalidOperationException();
+                var body=await response.Content.ReadAsStringAsync();
+                ct.ThrowIfCancellationRequested();
+                return Parse(body,path=="/api/csrf-token");
             }
         }
     }
+    // Avoid the serializer's implicit conversions, e.g. false to code 0 or a
+    // numeric username to a string. Extra fields never enter the login state.
+    Reply Parse(string body,bool tokenOnly){
+        if(!(json.DeserializeObject(body) is IDictionary<string,object> data))throw new InvalidDataException();
+        T Read<T>(IDictionary<string,object> source,string key){
+            if(!source.TryGetValue(key,out object value) || value==null)return default;
+            if(value is T result)return result;
+            throw new InvalidDataException();
+        }
+        if(tokenOnly)return new Reply{csrf_token=Read<string>(data,"csrf_token")};
+        var account=Read<IDictionary<string,object>>(data,"online");
+        return new Reply{
+            code=Read<int?>(data,"code"),authCode=Read<string>(data,"authCode"),authMsg=Read<string>(data,"authMsg"),
+            msg=Read<string>(data,"msg"),isChangePwd=Read<string>(data,"isChangePwd"),
+            enableDial=Read<bool?>(data,"enableDial"),dialCode=Read<string>(data,"dialCode"),
+            online=account==null?null:new Online{
+                Username=Read<string>(account,"Username"),UserIpv4=Read<string>(account,"UserIpv4"),
+                UserMac=Read<string>(account,"UserMac"),AddTime=Read<string>(account,"AddTime")
+            }
+        };
+    }
     public Task<Reply> Status(CancellationToken ct)=>Send("/api/account/status",null,ct);
-    public async Task<string> Login(string user,string password,Func<bool> stillTrusted,CancellationToken ct){
+    public bool DialExpected {get;private set;}
+    public async Task<LoginIssue> Login(string user,string password,Func<bool> authorized,CancellationToken ct){
+        if(string.IsNullOrWhiteSpace(user) || string.IsNullOrEmpty(password))throw new InvalidOperationException();
         var form=new Dictionary<string,string>{{"username",user},{"password",password},{"nasId",nas},{"isp","local"},{"timeLimit",""}};
         foreach(var action in new[]{"check","login"}){
             ct.ThrowIfCancellationRequested();
-            if(!stillTrusted())throw new InvalidOperationException();
+            if(!authorized())throw new InvalidOperationException();
             var answer=await Send("/api/account/"+action,form,ct);
-            if(answer.code==2)return "需要验证码，请在学校网页完成认证";
+            ct.ThrowIfCancellationRequested();
+            if(!authorized())throw new InvalidOperationException();
+            if(!answer.MatchesDevice(Network))throw new InvalidDataException();
+            var challenge=LoginIssue.Challenge(answer);
+            if(challenge!=null)return challenge;
+            if(answer.code==null)throw new InvalidDataException();
             if(answer.code!=0){
                 if(answer.Contains("繁忙","稍后重试","服务暂不可用","在线数已达","设备数已达"))throw new HttpRequestException();
-                if(answer.Contains("密码","账号","账户","口令"))return "请在账户页核对账号和密码";
-                return "学校未通过认证，请打开校园网网页检查";
+                if(answer.Contains("密码","账号","账户","口令"))return new LoginIssue("账号或密码有误，请核对后再登录");
+                return new LoginIssue("学校未通过认证，请检查账户状态",true);
             }
             if(action=="check"){
-                if(answer.isChangePwd=="1")return "学校要求修改密码，请先在网页处理";
-                if(answer.isChangePwd!="0")throw new InvalidDataException();
-            }else if(answer.authCode!="ok:radius" || answer.online?.UserIpv4!=Network.Ip ||
-                     answer.Classify(Network)==Reply.State.Unknown)throw new InvalidDataException();
+                if(answer.isChangePwd!="0" || answer.Contains("错误","失败","已在线","已登录","已登陆","已认证") ||
+                    answer.online!=null || answer.authCode=="ok:radius")throw new InvalidDataException();
+            }else{
+                if(!answer.ForAccount(user) || answer.authCode!="ok:radius" ||
+                   answer.Classify(Network)==Reply.State.Unknown)throw new InvalidDataException();
+                DialExpected=answer.enableDial==true;
+                if(answer.Classify(Network)==Reply.State.DialError)
+                    return new LoginIssue("拨号未成功，请在校园网认证页检查",true);
+            }
         }
         return null;
     }

@@ -100,10 +100,10 @@
        </Grid>
        <TextBlock Text="湖北大学校园网" FontWeight="DemiBold" Margin="9,0,0,0"/>
       </StackPanel>
-      <TextBlock Name="State" Text="正在检测" FontSize="42" FontWeight="Bold" Margin="-2,10,0,4"/>
+      <TextBlock Name="State" AutomationProperties.LiveSetting="Polite" Text="正在检测" FontSize="42" FontWeight="Bold" Margin="-2,10,0,4"/>
       <TextBlock Name="Detail" Text="正在确认本机的校园网状态" Foreground="{DynamicResource Muted}" FontSize="15"/>
       <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
-       <Button Name="MainAction" Style="{StaticResource Action}">设置账户</Button>
+       <Button Name="MainAction" MinWidth="122" Style="{StaticResource Action}">登录校园网</Button>
        <Button Name="Refresh" Margin="11,0,0,0" Background="{DynamicResource Ghost}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE72C;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="重新检测"/></StackPanel></Button>
       </StackPanel>
      </StackPanel>
@@ -131,28 +131,45 @@
     <Grid.ColumnDefinitions><ColumnDefinition Width="374"/><ColumnDefinition Width="47"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <StackPanel>
      <TextBlock Text="校园网账户" FontSize="25" FontWeight="DemiBold" Margin="0,0,0,20"/>
-     <TextBlock Text="上网账号"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><TextBox Name="User" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
-     <TextBlock Name="PwdLabel" Text="校园网密码"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><PasswordBox Name="Password" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
-     <TextBlock Text="账号和密码保存在本机的 Windows 凭据管理器中。" TextWrapping="Wrap" Style="{StaticResource Note}"/>
-     <StackPanel Orientation="Horizontal" Margin="0,23,0,13">
-      <Button Name="Save" Style="{StaticResource Action}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE74E;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="保存并启用"/></StackPanel></Button>
-      <Button Name="Forget" Margin="12,0,0,0"><StackPanel Orientation="Horizontal"><TextBlock VerticalAlignment="Center" Text="移除账户"/></StackPanel></Button>
+     <TextBlock Text="上网账号"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><TextBox Name="User" AutomationProperties.Name="上网账号" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
+     <TextBlock Name="PwdLabel" Text="校园网密码"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><PasswordBox Name="Password" AutomationProperties.Name="校园网密码" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
+     <TextBlock Name="Consent" Text="登录后保存账户并记住此网络，掉线时自动重连。" TextWrapping="Wrap" LineHeight="21" MinHeight="42" Style="{StaticResource Note}"/>
+     <StackPanel Orientation="Horizontal" Margin="0,19,0,11">
+      <Button Name="Save" MinWidth="144" Style="{StaticResource Action}" AutomationProperties.Name="登录并启用">
+       <StackPanel Orientation="Horizontal">
+        <Grid Width="16" Height="16" VerticalAlignment="Center">
+         <Path Name="LoginArrow" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 1.5 8 L 14 8 M 8.5 2.5 L 14 8 L 8.5 13.5"/>
+         <Path Name="LoginArc" Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Hidden" Data="M 14.5 8 A 6.5 6.5 0 1 1 8 1.5" RenderTransformOrigin=".5,.5">
+          <Path.RenderTransform><RotateTransform/></Path.RenderTransform>
+         </Path>
+        </Grid>
+        <TextBlock Name="LoginLabel" Margin="10,0,0,0" VerticalAlignment="Center" Text="登录并启用"/>
+       </StackPanel>
+      </Button>
+      <Button Name="Forget" Margin="12,0,0,0" MinWidth="94" Content="移除账户"/>
      </StackPanel>
-     <TextBlock Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" Margin="0,5,0,0"/>
+     <TextBlock Name="Feedback" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" LineHeight="21" Foreground="{DynamicResource Accent}" Margin="0,4,0,0"/>
     </StackPanel>
     <Border Grid.Column="2" CornerRadius="16" Background="{DynamicResource Soft}" Padding="25,23">
      <StackPanel>
-      <TextBlock FontSize="17" FontWeight="DemiBold" Text="可信校园网"/>
-      <TextBlock Name="CurrentNet" Margin="0,13,0,6" TextWrapping="Wrap"/>
-      <TextBlock Name="TrustNote" Style="{StaticResource Note}" TextWrapping="Wrap"/>
-      <StackPanel Orientation="Horizontal" Margin="0,16,0,22">
-       <Button Name="Trust" Background="{DynamicResource Paper}" Foreground="{DynamicResource Accent}" Content="识别校园网"/>
-       <Button Name="Manage" Margin="10,0,0,0" Background="{DynamicResource Paper}" Content="管理网络"/>
+      <TextBlock FontSize="17" FontWeight="DemiBold" Text="当前网络"/>
+      <StackPanel Orientation="Horizontal" Margin="0,18,0,10">
+       <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource Active}">
+        <TextBlock Name="ConnectionGlyph" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="19" Foreground="{DynamicResource Accent}"/>
+       </Border>
+       <StackPanel Width="260" Margin="13,0,0,0" VerticalAlignment="Center">
+        <TextBlock Name="CurrentNet" FontSize="15" FontWeight="DemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Name="TrustNote" Style="{StaticResource Note}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,10,0,23">
+       <Button Name="Manage" Background="{DynamicResource Paper}" Content="管理网络"/>
+       <Button Name="SwitchBack" Background="Transparent" Foreground="{DynamicResource Accent}" Margin="9,0,0,0" Content="使用默认连接" Visibility="Collapsed"/>
       </StackPanel>
       <Border Height="1" Background="{DynamicResource Line}"/>
-      <TextBlock Text="传输安全提醒" FontWeight="DemiBold" FontSize="16" Margin="0,20,0,10"/>
-      <TextBlock Text="学校登录接口使用 HTTP，账号和密码会以明文传输，存在被截获的风险。请使用专用密码，只信任已确认的学校网络。" TextWrapping="Wrap" LineHeight="24" Foreground="{DynamicResource Muted}"/>
-      <TextBlock Text="首次使用请先识别校园网。换网卡或网关后，可能需要再次确认。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,9,0,0"/>
+      <TextBlock Text="仅在校内登录" FontWeight="DemiBold" FontSize="16" Margin="0,21,0,9"/>
+      <TextBlock Text="学校使用 HTTP 明文认证，账号密码可能被截获。请确认正在使用校内网络，并使用专用密码。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
+      <TextBlock Text="离校后自动暂停，回到已记住的网络后恢复。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
      </StackPanel>
     </Border>
    </Grid>
@@ -311,22 +328,12 @@
         <TextBlock Name="NetworkSubtitle" Style="{StaticResource Note}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
        </StackPanel>
       </DockPanel>
-      <StackPanel Name="IdentifyBody" Margin="0,21,0,0" MinHeight="238">
-       <Border Background="{DynamicResource Soft}" Padding="17,15" CornerRadius="12">
-        <StackPanel Name="ProofMessage" AutomationProperties.LiveSetting="Polite">
-         <TextBlock Name="ProofTitle" FontWeight="DemiBold" FontSize="16" Foreground="{DynamicResource Accent}"/>
-         <TextBlock Name="ProofNote" MinHeight="46" Margin="0,7,0,0" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
-        </StackPanel>
+      <StackPanel Name="NameField" Visibility="Collapsed" Margin="0,18,0,0">
+       <TextBlock Text="网络备注" FontWeight="Medium" Margin="1,0,0,7"/>
+       <Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}">
+        <TextBox Name="Alias" AutomationProperties.Name="网络备注" Background="Transparent" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
+                 BorderThickness="0" Padding="11,9" MaxLength="22"/>
        </Border>
-       <StackPanel Name="NameField" Visibility="Collapsed" Margin="0,18,0,0">
-        <TextBlock Text="网络备注" FontWeight="Medium" Margin="1,0,0,7"/>
-        <Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}">
-         <TextBox Name="Alias" AutomationProperties.Name="网络备注" Background="Transparent" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
-                  BorderThickness="0" Padding="11,9" MaxLength="22"/>
-        </Border>
-       </StackPanel>
-       <Button Name="OpenSchool" Visibility="Collapsed" Content="打开学校认证页" Margin="0,22,0,4" Foreground="{DynamicResource Accent}"/>
-       <TextBlock Name="ProofHint" Margin="1,15,0,0" TextWrapping="Wrap" Style="{StaticResource Note}" LineHeight="21"/>
       </StackPanel>
       <StackPanel Name="ManagerBody" Margin="0,18,0,0">
        <ScrollViewer Name="NetworkScroll" MaxHeight="305" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
@@ -359,7 +366,7 @@
       <Grid Height="43" Margin="0,21,0,0">
        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <Button Name="NetworkClose" Content="关闭"/>
-       <Button Name="NetworkAccept" Grid.Column="1" Width="232" Margin="12,0,0,0" Style="{StaticResource Action}" Content="确认信任"/>
+       <Button Name="NetworkAccept" Grid.Column="1" Width="232" Margin="12,0,0,0" Style="{StaticResource Action}" Content="保存备注"/>
       </Grid>
      </StackPanel>
     </Border>

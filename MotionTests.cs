@@ -53,7 +53,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.3.0","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.4.0","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -87,7 +87,7 @@ internal partial class App {
         linksNow=()=>new System.Collections.Generic.List<Link>{link};
         var sim=new Tests.Mock{online=true};
         newPortal=()=>new Portal(sim);
-        await Check(false,System.Threading.CancellationToken.None);
+        await Check(System.Threading.CancellationToken.None);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var wave=Find<FrameworkElement>("CheckPulse");
         var refresh=MenuPart<Button>("TrayRefresh");
@@ -101,7 +101,7 @@ internal partial class App {
             string foot=Text("Foot").Text;
             int polls=sim.polls;
             SaveView(root,"poll-before"+theme);
-            Run(false);
+            Run();
             TestClick(B("Refresh"));TestClick(refresh);
             await Task.Delay(450);
             Assert(busy && sim.polls==polls+1,"duplicate poll during check");
@@ -117,21 +117,21 @@ internal partial class App {
             SaveView(root,"poll-after"+theme);
         }
         SlowMotion=1;TestMotion=false;
-        Run(false);
+        Run();
         await Task.Delay(150);
         Assert(wave.Opacity==0 && !busy,"reduced motion should keep a still dot");
         TestMotion=true;
-        Run(false);await Task.Delay(120);
+        Run();await Task.Delay(120);
         Assert(wave.Opacity>0,"instant reply lost the wave");
         Display("未连接","测试");
         Assert(wave.Opacity==0,"disconnected state retained a green wave");
-        Run(false);
+        Run();
         await Task.Delay(100);
         Assert(connected && !busy,"online state did not return");
         Pulse();await Task.Delay(120);
         keyboardAction=true;Page(1);
         Assert(wave.Opacity==0,"pulse continued after leaving overview");
-        Run(false);await Task.Delay(120);
+        Run();await Task.Delay(120);
         Assert(wave.Opacity==0 && !busy,"pulse started off page");
         Page(0);keyboardAction=false;
         Trace("Passed: steady controls, single poll, pulse in both themes, reduced motion and status changes");
@@ -192,24 +192,38 @@ internal partial class App {
         connections=new System.Collections.Generic.List<Link>{secondary};
         linksNow=()=>connections.ToList();
         newPortal=()=>new Portal(sim);
-        await Check(false,System.Threading.CancellationToken.None);
-        TestClick(B("Trust"));await Task.Delay(330);
-        Assert(NetworkOpen && canOpenSchool && !proofOnline,"manual portal step");
-        var oldHeight=Part("NetworkCard").ActualHeight;
-        sim.online=true;
-        TestClick(B("NetworkAccept"));await Task.Delay(280);
-        Assert(proofOnline && !Trusted && Math.Abs(oldHeight-Part("NetworkCard").ActualHeight)<18,"verification step jumped or trusted prematurely");
+        await Check(System.Threading.CancellationToken.None);
+        var loginGate=new TaskCompletionSource<bool>();
+        sim.statusGate=loginGate.Task;sim.online=true;
+        TestMotion=true;keyboardAction=false;
+        TestClick(B("Save"));await Task.Delay(200);
+        var arc=Part("LoginArc");
+        Assert(SigningIn && !NetworkOpen && arc.IsVisible && !B("Save").IsEnabled &&
+            Text("LoginLabel").Text=="正在登录" && !Trusted,"sign-in feedback");
+        var spinner=(RotateTransform)arc.RenderTransform;
+        Assert(spinner.HasAnimatedProperties,"spinner was not started");
+        SaveView(root,"login-busy");
+        loginGate.SetResult(true);await Task.Delay(400);
+        Assert(!SigningIn && connected && Trusted && page==0 && !spinner.HasAnimatedProperties,"sign-in completion");
         SaveView(root,"network-confirmed");
-        TestClick(B("NetworkClose"));await Task.Delay(200);
-        Assert(!NetworkOpen && !Trusted,"dismissed proof");
-        TestMotion=false;TestClick(B("Manage"));
+        keyboardAction=true;Page(1);keyboardAction=false;
+        TestMotion=false;
+        loginGate=new TaskCompletionSource<bool>();
+        sim.statusGate=loginGate.Task;
+        TestClick(B("Save"));await Task.Delay(100);
+        Assert(SigningIn && arc.IsVisible && !spinner.HasAnimatedProperties && !B("Save").IsEnabled,
+            "reduced motion should keep a still login indicator");
+        TestClick(B("Forget"));loginGate.SetResult(true);await Task.Delay(180);
+        Assert(!SigningIn && page==1 && B("Save").IsEnabled && !arc.IsVisible &&
+            Text("Feedback").Text.Contains("取消"),"cancel must restore the login button");
+        TestClick(B("Manage"));
         Assert(networkSlide.Y==0 && Part("NetworkLayer").Opacity==1,"reduced network motion");
         TestClick(B("NetworkClose"));TestMotion=true;
-        Trace("Passed: network panel, scrolling, both themes, reduced motion and dismissal");
+        Trace("Passed: network panel, scrolling, both themes, login animation, reduced motion and cancellation");
     }
     async Task CheckUpdatePanel(FrameworkElement root){
         keyboardAction=true;Page(3);
-        ShowOffer(new UpdateInfo{version="1.4.0",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
+        ShowOffer(new UpdateInfo{version="1.5.0",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
         Assert(Part("UpdateBadge").IsVisible && B("UpdateButton").IsEnabled,"update badge");
         foreach(int theme in new[]{1,2}){
             keyboardAction=true;Theme(theme);keyboardAction=false;
@@ -242,7 +256,7 @@ internal partial class App {
         var autoSwitch=Box("Auto");
         var bottom=B("Website");
         var label=Text("WebsiteLabel");
-        user="demo";opt.Auto=true;
+        user="test";opt.Auto=true;
         Display("已连接","校园网认证通过，运营商拨号成功",true);
         Text("Foot").Text="上次检测   10:20:18    ·    自动重连已开启";
         await Task.Delay(200);

@@ -1,72 +1,109 @@
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using State=Hubu.Reply.State;
+using System.Windows.Media.Animation;
 
 namespace Hubu {
 internal partial class App {
     readonly TranslateTransform networkSlide=new TranslateTransform();
-    readonly Stopwatch proofAge=new Stopwatch();
-    Link targetLink;
-    int proofEpoch;
+    KnownNetwork editing;
     string pendingRemoval,managerContents;
-    bool manager,proofOnline,canOpenSchool;
     IInputElement previousFocus;
     bool NetworkOpen=>Part("NetworkLayer").Visibility==Visibility.Visible && Part("NetworkLayer").IsHitTestVisible;
 
+    void Feedback(string text){
+        var note=Text("Feedback");
+        if(note.Text==text)return;
+        note.Text=text;
+        if(Animate && page==1 && !string.IsNullOrEmpty(text)){
+            To(note,Alpha,.55,0,Out);To(note,Alpha,1,160,Blend);
+        }
+    }
+    void SetLoginBusy(bool running){
+        Username.IsReadOnly=running;
+        Pwd.IsEnabled=!running;
+        B("Manage").IsEnabled=B("SwitchBack").IsEnabled=!running;
+        B("Forget").Content=running?"取消登录":"移除账户";
+        Text("LoginLabel").Text=running?"正在登录":"登录并启用";
+        Part("LoginArrow").Visibility=running?Visibility.Hidden:Visibility.Visible;
+        var arc=Part("LoginArc");
+        arc.Visibility=running?Visibility.Visible:Visibility.Hidden;
+        var rotation=(RotateTransform)arc.RenderTransform;
+        rotation.BeginAnimation(RotateTransform.AngleProperty,null);
+        B("Save").ClearValue(UIElement.OpacityProperty);
+        if(running){
+            Feedback("正在检查当前网络…");
+            B("Save").Opacity=1;
+            if(page==1 && Animate && Movement)
+                rotation.BeginAnimation(RotateTransform.AngleProperty,new DoubleAnimation(0,360,
+                    TimeSpan.FromMilliseconds(900)){RepeatBehavior=RepeatBehavior.Forever});
+            UpdateAccount();
+        }
+    }
     void NetworkSummary(){
-        int count=opt.Networks.Count(n=>!n.Pending);
-        var known=opt.Networks.FirstOrDefault(n=>n.Matches(net));
-        string title=Trusted?known.Display:net?.Label??"等待连接";
-        Text("CurrentNet").Text=title+(net?.CanProbe==true?"   ·   "+net.Ip:"");
-        Text("CurrentNet").ToolTip=Trusted?net.Label+"    /    "+net.Ip:null;
-        Text("TrustNote").Text=(Trusted?"已信任此网络":known!=null?"旧版记录待确认":
-            net?.CanProbe==true?"请先识别此网络":"已暂停校园网检测")+"    /    已信任 "+count+" 个网络";
-        B("Trust").IsEnabled=net?.CanProbe==true && !Trusted;
-        B("Trust").Content=Trusted?"已信任":"识别校园网";
-        B("Website").IsEnabled=Trusted && portal?.Current(net)==true;
-        B("Website").ToolTip=Trusted?"在浏览器中打开学校认证页":"请先在账户页识别当前校园网";
+        var link=FormLink;
+        bool trusted=opt.IsTrusted(link);
+        var known=opt.Networks.FirstOrDefault(n=>n.Matches(link));
+        Text("CurrentNet").Text=trusted?known.Display:link?.Label??"等待连接";
+        Text("CurrentNet").ToolTip=trusted?link.Label:null;
+        Text("ConnectionGlyph").Text=link==null?"\uE774":link.Wifi?"\uE701":"\uE839";
+        string hint=link==null?"请连接校园网":
+            link.Wifi && string.IsNullOrEmpty(link.Ssid)?"无法读取 Wi-Fi 名称，已暂停":
+            link.Wifi && !link.CampusWifi?"非校园网，已暂停检测":
+            !link.CanProbe?"连接尚未就绪，已暂停检测":
+            trusted?"已记住":known!=null?"登录后重新确认":"尚未记住";
+        Text("TrustNote").Text=hint+(link?.CanProbe==true?"    ·    "+link.Ip:"");
+        Text("Consent").Text=link?.CanProbe==true?
+            trusted?"验证成功后，账户将保存在本机并启用自动重连。":
+                "登录后保存账户并记住此网络，掉线时自动重连。":
+            link?.Wifi==true?"请连接 HUBU-STUDENT、HUBU-WLAN 或校内网线后再登录。":
+                "请先连接校园网。连接就绪后即可登录。";
+        B("SwitchBack").Visibility=selectedForLogin!=null?Visibility.Visible:Visibility.Collapsed;
+        B("Website").IsEnabled=!SigningIn && CanVisit(link);
+        B("Website").ToolTip=CanVisit(link)?"在浏览器中打开学校认证页":"确认校园网后，可在这里处理网页验证";
     }
-    void BindNetworks(){
-        Part("NetworkCard").RenderTransform=networkSlide;
-        Click("Trust",()=>Identify(net));
-        Click("Manage",ManageNetworks);
-        Click("NetworkClose",CloseNetworks);
-        B("NetworkAccept").PreviewMouseLeftButtonDown+=(s,e)=>{
-            if(proofOnline && e.ClickCount>1)e.Handled=true;
-        };
-        Click("NetworkAccept",()=>{
-            if(proofOnline)RememberVerified();
-            else Identify(targetLink);
-        });
-        Click("OpenSchool",()=>OpenPage(targetLink,true));
-        w.PreviewKeyDown+=(s,e)=>{
-            if(e.Key==Key.Escape && NetworkOpen){CloseNetworks();e.Handled=true;}
-        };
-    }
-    void Web()=>OpenPage(net,false);
-    async void OpenPage(Link selected,bool fromProbe){
-        if(selected==null || preview && !fromProbe)return;
+    bool CanVisit(Link link)=>link!=null && link.CanProbe &&
+        (Link.Same(webLink,link) || opt.IsTrusted(link) && portal?.Current(link)==true);
+    async void Web(){
+        var link=FormLink;
+        if(!CanVisit(link) || SigningIn)return;
         int epoch=Epoch;
         try{
-            await VerifyLink(selected,epoch,CancellationToken.None);
-            if(quitting || epoch!=Epoch)return;
-            if(fromProbe){
-                if(!NetworkOpen || !canOpenSchool || selected!=targetLink || proofEpoch!=epoch)return;
-            }else if(!Trusted || !Link.Same(selected,net) || portal?.Current(selected)!=true)return;
-            LaunchSite(Portal.Root+"/");
-        }catch{if(fromProbe)CancelProof();else Reset();}
+            await VerifyLink(link,epoch,CancellationToken.None);
+            if(epoch==Epoch && !SigningIn && !quitting && CanVisit(link) && Link.Same(link,FormLink))
+                LaunchSite(Portal.Root+"/");
+        }catch{webLink=null;Reset();UpdateAccount();}
     }
-    void OpenNetworks(bool showList){
-        manager=showList;
-        Part("ManagerBody").Visibility=manager?Visibility.Visible:Visibility.Collapsed;
-        Part("IdentifyBody").Visibility=manager?Visibility.Collapsed:Visibility.Visible;
+
+    void BindNetworks(){
+        Part("NetworkCard").RenderTransform=networkSlide;
+        Click("Manage",ManageNetworks);
+        Click("SwitchBack",()=>SelectLoginLink(null));
+        Click("NetworkClose",()=>{if(editing==null)CloseNetworks();else ManageNetworks();});
+        Click("NetworkAccept",()=>{
+            if(editing==null || !opt.Networks.Contains(editing))return;
+            string value=Find<TextBox>("Alias").Text.Trim();
+            editing.Name=value.Length==0?editing.Kind:value;
+            Persist();UpdateAccount();ManageNetworks();
+        });
+        w.PreviewKeyDown+=(s,e)=>{
+            if(e.Key!=Key.Escape)return;
+            if(NetworkOpen){CloseNetworks();e.Handled=true;}
+            else if(SigningIn){CancelLogin();e.Handled=true;}
+        };
+    }
+    void SelectLoginLink(Link link){
+        CloseNetworks();
+        if(link!=null && !connections.Any(n=>Link.Same(n,link)))return;
+        selectedForLogin=link;
+        Pwd.Clear();Feedback("");
+        UpdateAccount();
+    }
+    void OpenNetworks(){
         if(NetworkOpen)return;
         previousFocus=Keyboard.FocusedElement;
         var layer=Part("NetworkLayer");
@@ -79,8 +116,7 @@ internal partial class App {
     }
     void CloseNetworks(){
         if(!NetworkOpen)return;
-        Interrupt(identifying);identifying=null;
-        targetLink=null;proofOnline=canOpenSchool=manager=false;
+        editing=null;
         Find<TextBox>("Alias").Clear();
         var layer=Part("NetworkLayer");
         layer.IsHitTestVisible=false;
@@ -92,89 +128,23 @@ internal partial class App {
         if(previousFocus!=null)Keyboard.Focus(previousFocus);
         previousFocus=null;
     }
-    void CancelProof(){
-        Interrupt(identifying);identifying=null;
-        if(!NetworkOpen)return;
-        if(manager){RefreshManager();return;}
-        Proof("网络状态已变化","已停止本次识别。请确认仍在使用刚才的连接，再重新验证。",
-            "如果已切换到其他网络，请关闭后重新选择。","重新验证");
+    void Rename(KnownNetwork item){
+        editing=item;
+        Text("NetworkTitle").Text="编辑备注";
+        Text("NetworkSubtitle").Text=item.Kind;
+        B("NetworkClose").Content="取消";
+        B("NetworkAccept").Visibility=Visibility.Visible;
+        Part("ManagerBody").Visibility=Visibility.Collapsed;
+        Part("NameField").Visibility=Visibility.Visible;
+        var field=Find<TextBox>("Alias");
+        field.Text=item.Display;field.Focus();field.SelectAll();
     }
-    void Proof(string title,string note,string hint,string action,bool online=false,bool open=false){
-        proofOnline=online;canOpenSchool=open;
-        Text("ProofTitle").Text=title;Text("ProofNote").Text=note;Text("ProofHint").Text=hint;
-        Text("NetworkGlyph").Text=online?"\uE73E":targetLink.Wifi?"\uE701":"\uE839";
-        Part("NameField").Visibility=online?Visibility.Visible:Visibility.Collapsed;
-        B("OpenSchool").Visibility=open?Visibility.Visible:Visibility.Collapsed;
-        B("NetworkClose").Content=action==null?"取消":"暂不添加";
-        B("NetworkAccept").Visibility=action==null?Visibility.Collapsed:Visibility.Visible;
-        B("NetworkAccept").Content=action;
-        B("NetworkAccept").IsEnabled=true;
-        var message=Part("ProofMessage");
-        To(message,Alpha,Animate && Movement ? .45 : 1,0,Out);
-        To(message,Alpha,1,Animate && Movement?160:0,Blend);
-    }
-    async void Identify(Link link){
-        if(link==null || !link.CanProbe || opt.IsTrusted(link) || identifying!=null || quitting)return;
-        if(busy)Interrupt(cancel);
-        targetLink=link;
-        OpenNetworks(false);
-        Text("NetworkTitle").Text="识别校园网";
-        Text("NetworkSubtitle").Text=link.Label+"    ·    "+link.Ip;
-        Proof("正在核对网络","正在核对学校认证页和这张网卡的地址。","本次识别不会读取或提交账号密码。",null);
-        B("NetworkClose").Focus();
-        int epoch=Epoch;
-        using(var op=identifying=new CancellationTokenSource(TimeSpan.FromSeconds(22))){
-            try{
-                await VerifyLink(link,epoch,op.Token);
-                using(var probe=newPortal()){
-                    await probe.Init(link,()=>Present(link,epoch),op.Token);
-                    var status=(await probe.Status(op.Token)).Classify(link);
-                    await VerifyLink(link,epoch,op.Token);
-                    op.Token.ThrowIfCancellationRequested();
-                    if(identifying!=op || Epoch!=epoch)return;
-                    proofEpoch=epoch;
-                    if(status==State.Online){
-                        proofAge.Restart();
-                        string label=link.Label;
-                        for(int i=2;opt.Networks.Any(n=>n.Display==label);i++)label=link.Label+" "+i;
-                        Find<TextBox>("Alias").Text=label;
-                        Proof("本机已在线","学校返回的在线地址与这张网卡一致。信任后，下次接入会自动恢复检测。",
-                            "学校使用 HTTP 明文认证。请确认这是学校的网络，再允许程序在这里提交账号和密码。","信任此网络",true);
-                    }else if(status==State.Offline){
-                        Proof("请先登录校园网","已核对本机地址。请在学校认证页完成登录，再回来验证这台设备是否在线。",
-                            "请确认浏览器使用同一条连接，认证地址为 "+Portal.Root+"/","我已登录，重新验证",false,true);
-                    }else if(status==State.Dialing || status==State.DialError){
-                        Proof("等待拨号成功","学校尚未确认拨号成功，请稍后重新验证。",
-                            "只有学校确认本机在线后，才可以信任此网络。","重新验证",false,true);
-                    }else throw new InvalidOperationException();
-                }
-            }catch{
-                if(identifying!=op || quitting)return;
-                Proof("暂时无法确认","未能核实学校认证页、网卡地址或本机在线状态。请确认当前连接和代理分流设置。",
-                      "没有提交账户信息，也没有添加信任记录。","重新验证");
-            }finally{if(identifying==op)identifying=null;}
-        }
-    }
-    async void RememberVerified(){
-        var link=targetLink;
-        if(!proofOnline || link==null || !NetworkOpen || identifying!=null)return;
-        B("NetworkAccept").IsEnabled=false;
-        try{
-            int epoch=proofEpoch;
-            await VerifyLink(link,epoch,CancellationToken.None);
-            if(!NetworkOpen || !proofOnline || targetLink!=link || quitting)return;
-            if(Epoch!=epoch || proofAge.Elapsed>TimeSpan.FromMinutes(2)){CancelProof();return;}
-            opt.Remember(link,Find<TextBox>("Alias").Text);
-            CloseNetworks();
-            Reset();Persist();UpdateAccount();
-            Log("已添加可信校园网");
-            if(page==1)Text("Feedback").Text="已信任此网络。";
-            Run(false);
-        }catch{CancelProof();}
-    }
-
     void ManageNetworks(){
-        OpenNetworks(true);
+        if(SigningIn)return;
+        editing=null;
+        Part("ManagerBody").Visibility=Visibility.Visible;
+        Part("NameField").Visibility=Visibility.Collapsed;
+        OpenNetworks();
         Text("NetworkTitle").Text="管理校园网";
         Text("NetworkGlyph").Text="\uE72E";
         B("NetworkClose").Content="完成";
@@ -182,39 +152,42 @@ internal partial class App {
         pendingRemoval=managerContents=null;
         Find<ScrollViewer>("NetworkScroll").ScrollToTop();
         RefreshManager();
+        B("NetworkClose").Focus();
     }
     void RefreshManager(){
-        if(!manager || !NetworkOpen)return;
+        if(editing!=null || !NetworkOpen)return;
         var available=connections.Where(n=>n.CanProbe && !opt.IsTrusted(n)).ToArray();
         var saved=opt.Networks.OrderByDescending(r=>connections.Any(r.Matches)).ToArray();
-        var stamp=string.Join(",",connections.Select(n=>n.Key+n.Ip))+"|"+string.Join(",",saved.Select(n=>n.Id))+"|"+pendingRemoval;
+        var stamp=string.Join(",",connections.Select(n=>n.Key+n.Ip+n.Index))+"|"+string.Join(",",saved.Select(n=>n.Id))+"|"+pendingRemoval;
         if(managerContents==stamp)return;
         managerContents=stamp;
         var rows=Find<StackPanel>("NetworkRows");
         rows.Children.Clear();
         int count=saved.Count(r=>!r.Pending);
-        Text("NetworkSubtitle").Text="已信任 "+count+" 个网络"+(count==saved.Length?"":"    ·    "+(saved.Length-count)+" 条旧记录待确认");
+        Text("NetworkSubtitle").Text="已记住 "+count+" 个网络"+(count==saved.Length?"":"    ·    "+(saved.Length-count)+" 条旧记录待确认");
         foreach(var n in available){
             var legacy=saved.Any(r=>r.Pending && r.Matches(n));
-            AddRow(n.Label,(legacy?"旧版待确认":"尚未识别")+"    ·    "+n.Ip,"识别校园网",()=>Identify(n));
+            AddRow(n.Label,(legacy?"待确认":"尚未记住")+"    ·    "+n.Ip,"选择",()=>SelectLoginLink(n));
         }
         foreach(var item in saved){
             var current=connections.FirstOrDefault(item.Matches);
             string detail=(item.Pending?"旧版待确认":current==null?"未连接":"当前连接")+
-                "    ·    "+(item.Display==item.Kind?"":item.Pending?"":item.Kind+"    ·    ")+item.Id.Substring(0,6);
-            if(pendingRemoval==item.Id)AddRow(item.Display,"移除后需重新识别","确认移除",()=>{
+                "    ·    "+(item.Display==item.Kind || item.Pending?"":item.Kind+"    ·    ")+item.Id.Substring(0,6);
+            if(pendingRemoval==item.Id)AddRow(item.Display,"移除后需再次登录","确认移除",()=>{
                 opt.Networks.Remove(item);
                 pendingRemoval=null;
-                Reset();Persist();UpdateAccount();RefreshManager();Run(false);
+                if(item.Matches(webLink))webLink=null;
+                Reset();Persist();UpdateAccount();RefreshManager();Run();
                 Log("已移除一条校园网记录");
             },()=>{pendingRemoval=null;RefreshManager();});
-            else AddRow(item.Display,detail,"移除",()=>{pendingRemoval=item.Id;RefreshManager();});
+            else AddRow(item.Display,detail,"移除",()=>{pendingRemoval=item.Id;RefreshManager();},
+                item.Pending?(Action)null:()=>Rename(item));
         }
-        if(rows.Children.Count==0)AddRow("暂无可用网络","接入校园网后，可在这里识别并添加。",null,null);
-        Text("ManageHint").Text=saved.Any(r=>r.Pending)?"旧版记录暂不用于自动认证。接入对应网络并验证本机在线后，才会恢复信任。":
-            "记录仅保存在本机。移除信任后，该网络将停止自动认证，账户和其他网络不受影响。";
+        if(rows.Children.Count==0)AddRow("暂无可用网络","在校内登录成功后，网络会出现在这里。",null,null);
+        Text("ManageHint").Text=available.Length>0?"选择连接后，回到账户页点击登录才会提交登录信息。":
+            "记录仅保存在本机。移除一个网络，不影响其他网络的自动登录。";
     }
-    void AddRow(string name,string detail,string label,Action action,Action undo=null){
+    void AddRow(string name,string detail,string label,Action action,Action secondary=null){
         var row=new DockPanel();
         var actions=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
         void ButtonFor(string text,Action handler,bool accent){
@@ -224,8 +197,8 @@ internal partial class App {
             b.Click+=(s,e)=>handler();
             WireButton(b);actions.Children.Add(b);
         }
-        if(undo!=null)ButtonFor(label,action,true);
-        if(action!=null)ButtonFor(undo==null?label:"取消",undo??action,label=="识别校园网");
+        if(secondary!=null)ButtonFor(label,action,label=="确认移除");
+        if(action!=null)ButtonFor(secondary==null?label:label=="移除"?"备注":"取消",secondary??action,label=="选择");
         DockPanel.SetDock(actions,Dock.Right);row.Children.Add(actions);
         var info=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
         info.Children.Add(new TextBlock{Text=name,FontWeight=FontWeights.DemiBold,TextTrimming=TextTrimming.CharacterEllipsis,ToolTip=name});

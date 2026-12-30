@@ -20,9 +20,9 @@ using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("1.3.0.0")]
-[assembly:AssemblyFileVersion("1.3.0.0")]
-[assembly:AssemblyInformationalVersion("V1.3.0")]
+[assembly:AssemblyVersion("1.4.0.0")]
+[assembly:AssemblyFileVersion("1.4.0.0")]
+[assembly:AssemblyInformationalVersion("V1.4.0")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -33,7 +33,7 @@ internal partial class App {
     Forms.NotifyIcon tray;
     Link net;
     DateTimeOffset? started;
-    DateTime due,submitted;
+    DateTime submitted;
     Retry retry=new Retry();
     bool busy,quitting,connected,preview;
     string last="",user="",action="account";
@@ -82,37 +82,36 @@ internal partial class App {
         if(!preview && !opt.Save())MessageBox.Show(w,"无法保存偏好设置，请检查本地文件夹权限。","HUBU NetAuth");
     }
     void UpdateAccount(){
-        Text("PwdLabel").Text=user==""?"校园网密码":"校园网密码（更新账户时请重新输入）";
+        Text("PwdLabel").Text=user==""?"校园网密码":"校园网密码  ·  使用已保存的密码可留空";
         NetworkSummary();
-        B("Forget").IsEnabled=user!="";
-        if(!Trusted && net?.CanProbe==true)SetAction("identify","识别校园网");
-        else if(user=="")SetAction("account","设置账户");
-        else if(!Trusted)SetAction("manage","管理网络");
-        else if(opt.Blocked)SetAction("account","检查账户");
-        else if(connected)SetAction("account","管理账户");
-        else SetAction("login","检测并登录");
+        B("Forget").Visibility=user!="" || SigningIn?Visibility.Visible:Visibility.Collapsed;
+        B("Save").IsEnabled=!SigningIn && FormLink?.CanProbe==true;
+        B("Refresh").IsEnabled=!SigningIn;
+        if(SigningIn)SetAction("cancel","取消登录");
+        else if(net?.CanProbe!=true)SetAction("account","查看账户");
+        else if(!Trusted || !connected)SetAction("login","登录校园网");
+        else SetAction("account",user==""?"设置账户":"管理账户");
         Box("Auto").IsChecked=opt.Auto;
         trayAuto.IsChecked=opt.Auto;
-        Text("AutoNote").Text=user==""?"设置校园网账户后，可在掉线时自动登录":
-            opt.Blocked?"认证已暂停，请检查账户后重新保存":
-            !opt.Auto?(Trusted?"已暂停自动登录，仍会检测连接状态":"已关闭自动登录"):
-            !Trusted?"接入已信任的校园网后自动恢复":"每 "+opt.Seconds+" 秒检测一次，确认离线后自动登录";
+        Text("AutoNote").Text=user==""?"登录成功后，可在掉线时自动重连":
+            opt.Blocked?"认证已暂停，请在账户页重新登录":
+            !Trusted && net?.CanProbe==true?(opt.Auto?
+                "登录成功后记住此网络，下次接入时自动登录":"登录成功后记住此网络，自动重连仍保持关闭"):
+            !opt.Auto?"已关闭自动重连，仍可手动登录":
+            !Trusted?"回到已记忆的校园网后自动恢复":
+            heldNetwork==net.Key?"请先手动登录以确认账户":"每 "+opt.Seconds+" 秒检测一次，确认离线后自动登录";
     }
     void SetAction(string id,string label){action=id;B("MainAction").Content=label;}
     void Toggle(bool value){
-        if(value&&(user==""||opt.Blocked)){Box("Auto").IsChecked=false;Page(1);Text("Feedback").Text="请先填写并保存有效的校园网账户。";return;}
-        opt.Auto=value;Persist();UpdateAccount();Log(value?"已开启自动重连":"已暂停自动重连");Reset();
+        if(value&&(user==""||opt.Blocked)){
+            Box("Auto").IsChecked=false;Page(1);Feedback("请先登录校园网，成功后会自动启用重连。");return;
+        }
+        if(SigningIn)CancelLogin();
+        opt.Auto=value;
+        if(value)heldNetwork=null;
+        Persist();UpdateAccount();Log(value?"已开启自动重连":"已暂停自动重连");Reset();
     }
     bool Ask(string question)=>MessageBox.Show(w,question,"HUBU NetAuth",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
-    void SaveUser(){
-        var name=Username.Text.Trim();
-        if(name.Length==0||Pwd.SecurePassword.Length==0){Text("Feedback").Text="请填写账号和密码。";return;}
-        if(!Ask("保存到本机 Windows 凭据管理器并开启自动重连？\n仅在已信任的校园网中通过 HTTP 明文发送凭据。保存账户不会添加网络信任。"))return;
-        try{Vault.Save(name,Pwd.Password);}
-        catch{Text("Feedback").Text="凭据管理器写入失败，请检查 Windows 设置。";return;}
-        Pwd.Clear();user=name;
-        opt.Blocked=false;opt.Auto=true;Persist();UpdateAccount();Log("已更新本机账户");Page(0);Reset();
-    }
     void Bind(){
         var header=Find<Grid>("Header");
         header.MouseLeftButtonDown+=(s,e)=>{if(e.LeftButton==MouseButtonState.Pressed)w.DragMove();};
@@ -121,10 +120,11 @@ internal partial class App {
         Click("Exit",Quit);
         for(int j=0;j<4;j++){int k=j;Click("Nav"+k,()=>Page(k));}
         for(int j=0;j<3;j++){int k=j;Click("Theme"+k,()=>{Theme(k);Persist();});}
-        foreach(var s in intervals)Click("Sec"+s,()=>{opt.Seconds=s;Intervals();Persist();UpdateAccount();due=DateTime.MinValue;});
+        foreach(var s in intervals)Click("Sec"+s,()=>{opt.Seconds=s;Intervals();Persist();UpdateAccount();Schedule(1);});
         Click("Website",Web);
-        Click("Refresh",()=>{if(!busy)Run(false);});
-        Click("MainAction",()=>{if(action=="account")Page(1);else if(action=="identify")Identify(net);else if(action=="manage")ManageNetworks();else if(!busy)Run(true);});
+        Click("Refresh",()=>{if(!busy)Run();});
+        B("MainAction").PreviewMouseLeftButtonDown+=(s,e)=>{if(SigningIn && e.ClickCount>1)e.Handled=true;};
+        Click("MainAction",()=>{if(SigningIn)CancelLogin();else if(action=="login")LoginFromHome();else Page(1);});
         Box("Auto").Click+=(s,e)=>Toggle(Box("Auto").IsChecked==true);
         Box("Notify").IsChecked=opt.Notify;
         Box("Notify").Click+=(s,e)=>{opt.Notify=Box("Notify").IsChecked==true;Persist();};
@@ -133,12 +133,21 @@ internal partial class App {
             try{Options.Startup=Box("Startup").IsChecked==true;}
             catch{Box("Startup").IsChecked=Options.Startup;MessageBox.Show(w,"无法更新开机启动设置。");}
         };
-        Click("Save",SaveUser);
-        Pwd.KeyDown+=(s,e)=>{if(e.Key==Key.Enter)SaveUser();};
+        Click("Save",LoginFromForm);
+        Pwd.PasswordChanged+=(s,e)=>{
+            using(var secret=Pwd.SecurePassword)changedPassword=secret.Length!=0;
+            if(!SigningIn && changedPassword)Feedback("");
+        };
+        Username.TextChanged+=(s,e)=>{if(!SigningIn)Feedback("");};
+        Username.KeyDown+=(s,e)=>{
+            if(e.Key==Key.Enter){e.Handled=true;if(user!="" && Username.Text.Trim()==user)LoginFromForm();else Pwd.Focus();}
+        };
+        Pwd.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;LoginFromForm();}};
         Click("Forget",()=>{
+            if(SigningIn){CancelLogin();return;}
             if(!Ask("移除本机保存的账号、密码和网络信任记录？当前上网连接会保留。"))return;
             if(!Vault.Delete()){Text("Feedback").Text="无法删除凭据。";return;}
-            Username.Text=user="";Pwd.Clear();opt.Auto=false;opt.Blocked=false;opt.Networks.Clear();
+            Username.Text=user="";Pwd.Clear();heldNetwork=null;selectedForLogin=webLink=null;opt.Auto=false;opt.Blocked=false;opt.Networks.Clear();
             Text("Feedback").Text="已移除账户。";Persist();UpdateAccount();Reset();Log("已移除本机账户");
         });
         BindNetworks();
@@ -164,7 +173,7 @@ internal partial class App {
         }
         PrepareStrip("Nav");PrepareStrip("Theme");PrepareStrip("Sec");
         SetupTrayPanel();About();WireMotion(w);
-        Theme(opt.Theme);Bind();BindUpdates();Page(0);Stats();UpdateAccount();
+        Theme(opt.Theme);Bind();BindUpdates();Page(!preview && user==""?1:0);Stats();UpdateAccount();
         foreach(var box in new[]{Box("Auto"),Box("Notify"),Box("Startup"),Box("CheckUpdates"),trayAuto})WireSwitch(box);
         if(demo)return;
         StartTray();
@@ -173,8 +182,11 @@ internal partial class App {
         SystemEvents.UserPreferenceChanged+=Pref;
         StartMonitoring();
     }
-    void Hide(){CloseNetworks();Pwd.Clear();EndCover();StopPulse();w.Hide();}
-    public void Show(){DismissTray();w.Show();w.WindowState=WindowState.Normal;w.Activate();}
+    void Hide(){CancelLogin();CloseNetworks();Pwd.Clear();EndCover();StopPulse();w.Hide();}
+    public void Show(){
+        DismissTray();w.Show();w.WindowState=WindowState.Normal;w.Activate();
+        if(page==1 && Username.Text=="" && !NetworkOpen && !SigningIn)Username.Focus();
+    }
     void Pref(object s,UserPreferenceChangedEventArgs e)=>w.Dispatcher.BeginInvoke(new Action(()=>{if(opt.Theme==0)Theme(0);}));
     void Quit(){
         if(installing)return;
@@ -199,6 +211,9 @@ internal partial class App {
         if(connected!=ok)StopPulse();
         connected=ok;
         if(!ok)started=null;
+        if(last!=title && SigningIn && page==0 && Animate){
+            To(Text("State"),Alpha,.55,0,Out);To(Text("State"),Alpha,1,160,Blend);
+        }
         Text("State").Text=title;Text("Detail").Text=note;
         Text("Mode").Text=net?.Type??"—";Text("IP").Text=net?.CanProbe==true?net.Ip:"—";
         MenuPart<TextBlock>("TrayState").Text=title;
@@ -246,7 +261,7 @@ internal partial class App {
                 };
                 if(!args.Contains("--tray"))ui.Show();
                 var wait=ThreadPool.RegisterWaitForSingleObject(open,(s,t)=>ui.w.Dispatcher.BeginInvoke(new Action(ui.Show)),null,-1,false);
-                ui.w.Dispatcher.BeginInvoke(new Action(()=>ui.Run(false)));
+                ui.w.Dispatcher.BeginInvoke(new Action(()=>ui.Run()));
                 app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
                     if(Install.Acknowledge(args) && args[0]=="--restored")
                         MessageBox.Show("更新未完成，已恢复原版本。","HUBU NetAuth");

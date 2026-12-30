@@ -40,8 +40,8 @@ internal static class UpdateTests {
                 catch(InvalidDataException){}
             }
             Require(Signed("1.10.0").Number>Signed("1.9.0").Number);
-            Reject(()=>Signed("1.3.0-beta"));Reject(()=>Signed("1.3.0/extra"));Reject(()=>Signed("01.2.3"));
-            var msg=Manifest("1.3.0");
+            Reject(()=>Signed("1.4.0-beta"));Reject(()=>Signed("1.4.0/extra"));Reject(()=>Signed("01.2.3"));
+            var msg=Manifest(UpdateInfo.Current.ToString(3));
             var signature=signer.SignData(msg);
             Reject(()=>UpdateInfo.Verify(msg,signature,UpdateInfo.PublicKey()));
             msg[1]^=1;Reject(()=>UpdateInfo.Verify(msg,signature,pub));
