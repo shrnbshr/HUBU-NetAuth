@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -52,7 +53,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.2.0","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.3.0","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -81,8 +82,8 @@ internal partial class App {
         app.Run();
     }
     async Task CheckPolling(FrameworkElement root){
-        var link=new Link{Ip="10.1.1.1",Key="lab",Type="以太网"};
-        opt.Trusted.Add(link.Key);
+        var link=Tests.Sample();
+        opt.Remember(link,"有线网络");
         linksNow=()=>new System.Collections.Generic.List<Link>{link};
         var sim=new Tests.Mock{online=true};
         newPortal=()=>new Portal(sim);
@@ -167,9 +168,48 @@ internal partial class App {
         Expect(null);
         Trace("Passed: tray hold, refresh, moving across rows, keyboard to mouse, pointer exit and reopening");
     }
+    async Task CheckNetworkPanel(FrameworkElement root){
+        var original=opt.Networks.ToList();
+        for(int i=4;i<=10;i++)opt.Remember(Tests.Sample(index:i),"示例网络 "+i);
+        foreach(int theme in new[]{1,2}){
+            keyboardAction=true;Theme(theme);Page(1);keyboardAction=false;
+            TestClick(B("Manage"));await Task.Delay(330);
+            var card=Part("NetworkCard");
+            var close=B("NetworkClose");
+            var pt=close.TranslatePoint(new Point(0,close.ActualHeight),card);
+            Assert(NetworkOpen && networkSlide.Y==0 && Part("NetworkLayer").Opacity==1 &&
+                   close.IsVisible && pt.Y<card.ActualHeight && card.ActualHeight<620,"manager layout");
+            SaveView(root,"manager-long"+theme);
+            var scroll=Find<ScrollViewer>("NetworkScroll");
+            scroll.ScrollToEnd();await Task.Delay(120);
+            Assert(scroll.ScrollableHeight>0 && scroll.VerticalOffset==scroll.ScrollableHeight,"list did not scroll");
+            TestClick(close);await Task.Delay(200);
+            Assert(!Part("NetworkLayer").IsVisible,"manager dismissal");
+        }
+        opt.Networks=original;
+        var secondary=Tests.Sample(index:2);
+        var sim=new Tests.Mock();
+        connections=new System.Collections.Generic.List<Link>{secondary};
+        linksNow=()=>connections.ToList();
+        newPortal=()=>new Portal(sim);
+        await Check(false,System.Threading.CancellationToken.None);
+        TestClick(B("Trust"));await Task.Delay(330);
+        Assert(NetworkOpen && canOpenSchool && !proofOnline,"manual portal step");
+        var oldHeight=Part("NetworkCard").ActualHeight;
+        sim.online=true;
+        TestClick(B("NetworkAccept"));await Task.Delay(280);
+        Assert(proofOnline && !Trusted && Math.Abs(oldHeight-Part("NetworkCard").ActualHeight)<18,"verification step jumped or trusted prematurely");
+        SaveView(root,"network-confirmed");
+        TestClick(B("NetworkClose"));await Task.Delay(200);
+        Assert(!NetworkOpen && !Trusted,"dismissed proof");
+        TestMotion=false;TestClick(B("Manage"));
+        Assert(networkSlide.Y==0 && Part("NetworkLayer").Opacity==1,"reduced network motion");
+        TestClick(B("NetworkClose"));TestMotion=true;
+        Trace("Passed: network panel, scrolling, both themes, reduced motion and dismissal");
+    }
     async Task CheckUpdatePanel(FrameworkElement root){
         keyboardAction=true;Page(3);
-        ShowOffer(new UpdateInfo{version="1.3.0",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
+        ShowOffer(new UpdateInfo{version="1.4.0",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
         Assert(Part("UpdateBadge").IsVisible && B("UpdateButton").IsEnabled,"update badge");
         foreach(int theme in new[]{1,2}){
             keyboardAction=true;Theme(theme);keyboardAction=false;
@@ -268,10 +308,14 @@ internal partial class App {
         TestClick(B("Nav3"));await Task.Delay(55);
         Assert(pill.X==282 && ((TranslateTransform)prefs.RenderTransform).X==0 && prefs.Opacity<1,"reduce motion must remove translation");
         await Task.Delay(190);
-        TestClick(B("Theme1")); await Task.Delay(50);
+        TestClick(B("Theme1"));
+        // Animations start on the next composition tick. A fixed early sample
+        // can still see the initial opacity on a busy or cold desktop.
+        for(int i=0;i<80 && cover.Source!=null && cover.Opacity==1;i++)await Task.Delay(10);
         Trace("Reduced motion: cover = "+cover.Visibility+" source = "+(cover.Source!=null)+"  opacity="+cover.Opacity+" isDark="+isDark+" animate="+Animate);
-        Assert(cover.Source!=null && cover.OpacityMask==null && cover.Opacity<1,"reduced theme transition");
-        await Task.Delay(175);
+        Assert(cover.Source!=null && cover.OpacityMask==null && cover.Opacity>0 && cover.Opacity<1,"reduced theme transition");
+        for(int i=0;i<80 && cover.Source!=null;i++)await Task.Delay(10);
+        Assert(cover.Source==null && !cover.IsVisible && isDark==false,"reduced theme did not settle");
         keyboardAction=true;TestClick(B("Nav1"));
         Assert(profile.Opacity==1 && !prefs.IsVisible && cover.Source==null,"keyboard navigation");
         keyboardAction=false;TestMotion=true;
@@ -301,6 +345,7 @@ internal partial class App {
         await Task.Delay(220);
         Assert(trayPanel.IsVisible && MenuPart<Grid>("TrayCard").Opacity==1,"reopening tray");
         DismissTray();
+        await CheckNetworkPanel(root);
         await CheckUpdatePanel(root);
     }
 }

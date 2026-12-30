@@ -12,7 +12,7 @@ internal partial class App {
         int reads=0;
         user="test";
         opt.Auto=true;
-        opt.Trusted.Add(link.Key);
+        opt.Remember(link,"有线网络");
         linksNow=()=>new List<Link>{link};
         newPortal=()=>new Portal(sim);
         getPassword=name=>{reads++;return "test#&";};
@@ -39,6 +39,8 @@ internal partial class App {
             if(connected || sim.polls-before!=3 || reads!=1 || sim.posts!=2 || opt.Count!=0)
                 throw new Exception("Expected exactly one login after confirmed eviction");
             sim.online=true;
+            NetworkChanged(null);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             await Check(false,ct);
             await Check(false,ct);
             if(!connected || reads!=1 || sim.posts!=2 || opt.Count!=1)throw new Exception("Repeated reconnect after eviction");
@@ -54,7 +56,7 @@ internal partial class App {
         getPassword=name=>"test#&";
         await Check(false,ct);
         if(posts()!=0 || connected)throw new Exception("Untrusted network");
-        opt.Trusted.Add(link.Key);
+        opt.Remember(link,"有线网络");
         await Check(false,ct);
         if(posts()!=2 || connected)throw new Exception("Missing login");
         await Check(false,ct);
@@ -68,31 +70,48 @@ internal partial class App {
 }
 class Tests {
     static void Require(bool ok){if(!ok)throw new Exception("Test failed");}
-    static Link sample=new Link{Ip="10.1.1.1",Key="lab"};
+    static Link sample=Sample();
+    // Synthetic, locally administered hardware identifiers. No recordings.
+    internal static Link Sample(bool wifi=false,string ssid=null,string ip="10.1.1.1",int index=1,
+             byte router=1,bool physical=true,string security="demo",string gateway="10.1.1.254",int? device=null){
+        string Mac(byte last)=>BitConverter.ToString(new byte[]{2,0,0,0,0,last});
+        int hardware=device??index;
+        return new Link(new Guid(hardware,0,0,new byte[8]),index,physical,wifi,ssid,ip,Mac((byte)(hardware+100)),
+                        gateway,router==0?null:Mac(router),security);
+    }
     internal class Mock:HttpMessageHandler {
         public string check="0",login="0";public int posts,polls;public bool online;
         public Task statusGate=Task.CompletedTask;
+        public string ip="10.1.1.1",redirect,statusBody;
+        public int requests;
+        public Action<string> sent;
+        public CancellationToken lastToken;
         public readonly Queue<bool> statuses=new Queue<bool>();
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
             var path=req.RequestUri.AbsolutePath;
+            requests++;lastToken=ct;
+            sent?.Invoke(path);
+            Require(req.RequestUri.GetLeftPart(UriPartial.Authority)==Portal.Root);
+            if(req.Method==HttpMethod.Get)Require(req.Content==null);
             if(path=="/api/r/default"){
                 var redir=new HttpResponseMessage(HttpStatusCode.Found);
-                redir.Headers.Location=new Uri("/tpl/default/login.html?ip=10.1.1.1&nasId=1",UriKind.Relative);
+                redir.Headers.Location=new Uri(redirect??"/tpl/default/login.html?ip="+ip+"&nasId=1",UriKind.RelativeOrAbsolute);
                 return redir;
             }
             var body="{\"csrf_token\":\"example\"}";
+            string session="{\"code\":0,\"authCode\":\"ok:radius\",\"enableDial\":true,\"dialCode\":\"ok:dialup\",\"online\":{\"UserIpv4\":\""+ip+"\",\"AddTime\":\""+DateTimeOffset.Now.AddMinutes(-82).ToString("o")+"\"}}";
             if(path!="/api/csrf-token"){
                 Require(req.Headers.Contains("X-Csrf-Token"));
                 if(path.EndsWith("status")){
                     polls++;
                     await statusGate;
                     bool current=statuses.Count>0?statuses.Dequeue():online;
-                    body=current?"{\"code\":0,\"enableDial\":true,\"dialCode\":\"ok:dialup\",\"online\":{\"UserIpv4\":\"10.1.1.1\",\"AddTime\":\""+DateTimeOffset.Now.AddMinutes(-82).ToString("o")+"\"}}":"{\"code\":1,\"msg\":\"未登录\"}";
+                    body=statusBody??(current?session:"{\"code\":1,\"msg\":\"未登录\"}");
                 }
                 else {
                     Require(req.Method==HttpMethod.Post && (await req.Content.ReadAsStringAsync()).Contains("password=test%23%26"));
                     posts++;
-                    body=path.EndsWith("check")?"{\"code\":0,\"isChangePwd\":\""+check+"\"}":"{\"code\":"+login+"}";
+                    body=path.EndsWith("check")?"{\"code\":0,\"isChangePwd\":\""+check+"\"}":login=="0"?session:"{\"code\":"+login+"}";
                 }
             }
             return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(body,Encoding.UTF8,"application/json")};
@@ -122,20 +141,21 @@ class Tests {
             }
 #endif
             if(args.Length>0 && args[0]=="--read-only"){
-                using(var portal=new Portal()){
-                    Console.WriteLine("Eligible links: "+Link.Candidates().Count);
-                    portal.Init(Link.Candidates,ct).GetAwaiter().GetResult();
-                    Console.WriteLine("Gateway ready: "+(portal.Network.Key!=null));
-                    var data=portal.Status(ct).GetAwaiter().GetResult();
-                    Console.WriteLine("Read-only status: "+data.Classify(portal.Network.Ip));
-                    Require(portal.Network.Key!=null && data.Classify(portal.Network.Ip)!=Reply.State.Unknown);
+                var links=Link.Candidates();
+                foreach(var n in links.FindAll(n=>n.CanProbe)){
+                    using(var socket=new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,
+                        System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp)){
+                        CampusHttp.Bind(socket,n.Index,IPAddress.Parse(n.Ip));
+                        Require(!socket.Connected);
+                    }
                 }
+                Console.WriteLine("Physical interfaces: "+links.Count+"; ready for confirmation: "+links.FindAll(n=>n.CanProbe).Count);
                 return;
             }
             var mock=new Mock();
             using(var p=new Portal(mock)){
-                p.Init(()=>new List<Link>{sample},ct).Wait();
-                Require(p.Status(ct).Result.Classify(sample.Ip)==Reply.State.Offline);
+                p.Init(sample,()=>true,ct).Wait();
+                Require(p.Status(ct).Result.Classify(sample)==Reply.State.Offline);
                 Require(p.Login("test","test#&",()=>true,ct).Result==null && mock.posts==2);
                 mock.check="1";Require(p.Login("test","test#&",()=>true,ct).Result!=null && mock.posts==3);
                 mock.check="0";mock.login="2";Require(p.Login("test","test#&",()=>true,ct).Result!=null);
@@ -144,20 +164,24 @@ class Tests {
                 try{p.Login("test","test#&",()=>false,ct).GetAwaiter().GetResult();throw new Exception();}catch(InvalidOperationException){}
                 Require(count==mock.posts);
             }
-            var r=new Reply{code=0,online=new Online{UserIpv4=sample.Ip},enableDial=true};
-            Require(r.Classify(sample.Ip)==Reply.State.Dialing);
-            r.dialCode="ok:dialup";Require(r.Classify(sample.Ip)==Reply.State.Online && r.Classify("other")==Reply.State.Unknown);
-            Require(new Reply{code=1,msg="令牌错误"}.Classify(sample.Ip)==Reply.State.Unknown);
+            var r=new Reply{code=0,authCode="ok:radius",online=new Online{UserIpv4=sample.Ip},enableDial=true};
+            Require(r.Classify(sample)==Reply.State.Dialing);
+            r.dialCode="ok:dialup";Require(r.Classify(sample)==Reply.State.Online && r.Classify(Sample(ip:"10.1.1.2"))==Reply.State.Unknown);
+            Require(new Reply{code=1,msg="令牌错误"}.Classify(sample)==Reply.State.Unknown);
+            Require(new Reply{code=1,msg="本机未下线"}.Classify(sample)==Reply.State.Unknown);
+            Require(new Reply{code=1,msg="未认证",dialCode="ok:dialup"}.Classify(sample)==Reply.State.Unknown);
+            Require(new Reply{code=1,msg="已在线，请先下线"}.Classify(sample)==Reply.State.Unknown);
             var retry=new Retry();var t=DateTime.UtcNow;
             for(int i=0;i<3;i++)retry.Attempts.Enqueue(t);
             Require(!retry.Ready(t) && retry.Ready(t.AddMinutes(5)));
             Console.WriteLine("Passed: mock flow, credential guard, forced change, CAPTCHA, rejection, encoding, status, limiter");
             var ui=new App(true);
-            var sim=new Mock();sample.Type="以太网";
+            var sim=new Mock();
             var frame=new System.Windows.Threading.DispatcherFrame();
             Exception failure=null;
             ui.w.Dispatcher.BeginInvoke(new Action(async ()=>{
                 try{
+                    await new App(true).CheckNetworks();
                     await new App(true).SimulateEviction(new Mock(),sample);
                     await ui.Simulate(()=>new Portal(sim),sample,()=>sim.online=true,()=>sim.posts);
                 }

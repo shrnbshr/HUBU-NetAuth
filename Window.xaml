@@ -142,17 +142,17 @@
     </StackPanel>
     <Border Grid.Column="2" CornerRadius="16" Background="{DynamicResource Soft}" Padding="25,23">
      <StackPanel>
-      <TextBlock FontSize="17" FontWeight="DemiBold" Text="自动认证范围"/>
+      <TextBlock FontSize="17" FontWeight="DemiBold" Text="可信校园网"/>
       <TextBlock Name="CurrentNet" Margin="0,13,0,6" TextWrapping="Wrap"/>
       <TextBlock Name="TrustNote" Style="{StaticResource Note}" TextWrapping="Wrap"/>
       <StackPanel Orientation="Horizontal" Margin="0,16,0,22">
-       <Button Name="Trust" Background="{DynamicResource Paper}"><StackPanel Orientation="Horizontal"><TextBlock VerticalAlignment="Center" Text="信任当前网络"/></StackPanel></Button>
-       <Button Name="Clear" Margin="8,0,0,0" Background="{DynamicResource Paper}"><StackPanel Orientation="Horizontal"><TextBlock VerticalAlignment="Center" Text="清除信任"/></StackPanel></Button>
+       <Button Name="Trust" Background="{DynamicResource Paper}" Foreground="{DynamicResource Accent}" Content="识别校园网"/>
+       <Button Name="Manage" Margin="10,0,0,0" Background="{DynamicResource Paper}" Content="管理网络"/>
       </StackPanel>
       <Border Height="1" Background="{DynamicResource Line}"/>
       <TextBlock Text="传输安全提醒" FontWeight="DemiBold" FontSize="16" Margin="0,20,0,10"/>
       <TextBlock Text="学校登录接口使用 HTTP，账号和密码会以明文传输，存在被截获的风险。请使用专用密码，只信任已确认的学校网络。" TextWrapping="Wrap" LineHeight="24" Foreground="{DynamicResource Muted}"/>
-      <TextBlock Text="切换到新的网卡或网关后，需要重新确认网络。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,9,0,0"/>
+      <TextBlock Text="首次使用请先识别校园网。换网卡或网关后，可能需要再次确认。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,9,0,0"/>
      </StackPanel>
     </Border>
    </Grid>
@@ -293,6 +293,78 @@
    <TextBlock Name="Foot" FontSize="12" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
   </DockPanel>
   <Image Name="ThemeCover" Stretch="Fill" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed"/>
+  <Grid Name="NetworkLayer" Grid.RowSpan="3" Visibility="Collapsed" Opacity="0" KeyboardNavigation.TabNavigation="Cycle"
+        KeyboardNavigation.DirectionalNavigation="Contained" Background="#66071820">
+   <Grid Name="NetworkCard" Width="470" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <Border CornerRadius="20" Background="{DynamicResource Paper}">
+     <Border.Effect><DropShadowEffect Color="#001922" BlurRadius="36" ShadowDepth="8" Opacity=".25"/></Border.Effect>
+    </Border>
+    <Border CornerRadius="20" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="26,25,26,23">
+     <StackPanel>
+      <DockPanel>
+       <Border Background="{DynamicResource Active}" Width="48" Height="48" CornerRadius="14" Margin="0,0,15,0">
+        <TextBlock Name="NetworkGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="22" Foreground="{DynamicResource Accent}"
+                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+       </Border>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Name="NetworkTitle" FontSize="21" FontWeight="DemiBold"/>
+        <TextBlock Name="NetworkSubtitle" Style="{StaticResource Note}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+      </DockPanel>
+      <StackPanel Name="IdentifyBody" Margin="0,21,0,0" MinHeight="238">
+       <Border Background="{DynamicResource Soft}" Padding="17,15" CornerRadius="12">
+        <StackPanel Name="ProofMessage" AutomationProperties.LiveSetting="Polite">
+         <TextBlock Name="ProofTitle" FontWeight="DemiBold" FontSize="16" Foreground="{DynamicResource Accent}"/>
+         <TextBlock Name="ProofNote" MinHeight="46" Margin="0,7,0,0" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
+        </StackPanel>
+       </Border>
+       <StackPanel Name="NameField" Visibility="Collapsed" Margin="0,18,0,0">
+        <TextBlock Text="网络备注" FontWeight="Medium" Margin="1,0,0,7"/>
+        <Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}">
+         <TextBox Name="Alias" AutomationProperties.Name="网络备注" Background="Transparent" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
+                  BorderThickness="0" Padding="11,9" MaxLength="22"/>
+        </Border>
+       </StackPanel>
+       <Button Name="OpenSchool" Visibility="Collapsed" Content="打开学校认证页" Margin="0,22,0,4" Foreground="{DynamicResource Accent}"/>
+       <TextBlock Name="ProofHint" Margin="1,15,0,0" TextWrapping="Wrap" Style="{StaticResource Note}" LineHeight="21"/>
+      </StackPanel>
+      <StackPanel Name="ManagerBody" Margin="0,18,0,0">
+       <ScrollViewer Name="NetworkScroll" MaxHeight="305" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+        <ScrollViewer.Resources>
+         <Style TargetType="ScrollBar">
+          <Setter Property="Width" Value="12"/>
+          <Setter Property="Template"><Setter.Value>
+           <ControlTemplate TargetType="ScrollBar">
+            <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Margin="0,3,0,5">
+             <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+             <Track.Thumb><Thumb MinHeight="22" Cursor="Hand">
+              <Thumb.Template><ControlTemplate TargetType="Thumb">
+               <Grid Background="Transparent"><Border Name="Grip" Width="5" Background="{DynamicResource Muted}" CornerRadius="3" Opacity=".42"/></Grid>
+               <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Opacity" Value=".8"/></Trigger>
+                <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
+               </ControlTemplate.Triggers>
+              </ControlTemplate></Thumb.Template>
+             </Thumb></Track.Thumb>
+             <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+            </Track>
+           </ControlTemplate>
+          </Setter.Value></Setter>
+         </Style>
+        </ScrollViewer.Resources>
+        <StackPanel Name="NetworkRows"/>
+       </ScrollViewer>
+       <TextBlock Name="ManageHint" TextWrapping="Wrap" Margin="1,13,0,0" Style="{StaticResource Note}" LineHeight="21"/>
+      </StackPanel>
+      <Grid Height="43" Margin="0,21,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Button Name="NetworkClose" Content="关闭"/>
+       <Button Name="NetworkAccept" Grid.Column="1" Width="232" Margin="12,0,0,0" Style="{StaticResource Action}" Content="确认信任"/>
+      </Grid>
+     </StackPanel>
+    </Border>
+   </Grid>
+  </Grid>
   <Grid Name="UpdateLayer" Grid.RowSpan="3" Visibility="Collapsed" Opacity="0" KeyboardNavigation.TabNavigation="Cycle"
         KeyboardNavigation.DirectionalNavigation="Contained" Background="#66071820">
    <Grid Name="UpdateCard" Width="432" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin=".5,.5">

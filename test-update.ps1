@@ -10,8 +10,8 @@ try{
   [IO.File]::WriteAllText("$dir\update.pub",$public)
   $common=$Sources | Where-Object {$_ -ne 'App.cs' -and $_ -ne '/resource:update.pub'}
   $app=Get-Content -LiteralPath App.cs -Raw -Encoding UTF8
-  $old=$app -replace 'Assembly(File)?Version\("[0-9.]+"\)','Assembly$1Version("1.0.0.0")'
-  [IO.File]::WriteAllText("$dir\Old.cs",($old -replace 'AssemblyInformationalVersion\("V[0-9.]+"\)','AssemblyInformationalVersion("V1.0.0")'))
+  $old=$app -replace 'Assembly(File)?Version\("[0-9.]+"\)','Assembly$1Version("1.2.0.0")'
+  [IO.File]::WriteAllText("$dir\Old.cs",($old -replace 'AssemblyInformationalVersion\("V[0-9.]+"\)','AssemblyInformationalVersion("V1.2.0")'))
   foreach($kind in 'Old','New'){
     $source=if($kind -eq 'New'){'App.cs'}else{"$dir\Old.cs"}
     dotnet $Compiler @Flags /define:UPDATE_FIXTURE /target:winexe /main:Hubu.UpdateTests "/out:$dir\$kind.exe" @common $source UpdateTests.cs "/resource:$dir\update.pub,update.pub"
@@ -82,7 +82,7 @@ foreach($mode in 'current','success','rollback','tamper'){
     Start-Sleep -Milliseconds 1700
     $result=Get-Content "$work\result.txt" -Raw
     if($mode -eq 'success' -and ($result -ne "--updated $version.0 True" -or (Get-FileHash $target).Hash -ne $digest)){throw 'Update not confirmed'}
-    if($mode -eq 'rollback' -and ($result -ne '--restored 1.0.0.0 False' -or (Get-FileHash $target).Hash -ne $original)){throw 'Rollback failed'}
+    if($mode -eq 'rollback' -and ($result -ne '--restored 1.2.0.0 False' -or (Get-FileHash $target).Hash -ne $original)){throw 'Rollback failed'}
   }
   $until=[DateTime]::UtcNow.AddSeconds(5)
   while(Get-ChildItem -LiteralPath $work | Where-Object Name -like 'Campus client.exe.*'){

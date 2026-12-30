@@ -51,7 +51,16 @@ internal class Options {
     public long LastUpdateCheckUtc {get;set;}
     public int Seconds {get;set;}=10;
     public int Theme {get;set;}
-    public List<string> Trusted {get;set;}=new List<string>();
+    // The old format never recorded a verified online session or SSID.
+    public List<string> Trusted {get;set;}
+    public List<KnownNetwork> Networks {get;set;}=new List<KnownNetwork>();
+    internal bool IsTrusted(Link link)=>link!=null && link.CanProbe &&
+        Networks.Any(r=>!r.Pending && r.Matches(link));
+    internal void Remember(Link link,string name){
+        if(link==null || !link.CanProbe)throw new InvalidOperationException();
+        Networks.RemoveAll(r=>r.Matches(link));
+        Networks.Add(new KnownNetwork{Id=link.Key,Kind=link.Label,Name=name?.Trim()});
+    }
     public string Day {get;set;}
     public int Count {get;set;}
     public string Drop {get;set;}="暂无";
@@ -60,13 +69,20 @@ internal class Options {
     static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HUBU-NetAuth");
     static readonly string Config=Path.Combine(Folder,"settings.json"),Log=Path.Combine(Folder,"events.log");
     public static Options Load(){
-        try{
-            var o=new JavaScriptSerializer().Deserialize<Options>(File.ReadAllText(Config));
-            if(!new[]{5,10,15,30,60}.Contains(o.Seconds))o.Seconds=10;
-            if(o.Theme<0||o.Theme>2)o.Theme=0;
-            if(o.Trusted==null)o.Trusted=new List<string>();
-            return o;
-        }catch{return new Options();}
+        try{return Parse(File.ReadAllText(Config));}catch{return new Options();}
+    }
+    internal static Options Parse(string config){
+        var o=new JavaScriptSerializer().Deserialize<Options>(config)??new Options();
+        if(!new[]{5,10,15,30,60}.Contains(o.Seconds))o.Seconds=10;
+        if(o.Theme<0||o.Theme>2)o.Theme=0;
+        var seen=new HashSet<string>();
+        o.Networks=(o.Networks??new List<KnownNetwork>()).Where(n=>n!=null && n.Valid && seen.Add(n.Id)).ToList();
+        foreach(string old in o.Trusted??new List<string>()){
+            var id=Link.Legacy(old);
+            if(id!=null && seen.Add(id))o.Networks.Add(new KnownNetwork{Id=id,Kind="legacy"});
+        }
+        o.Trusted=null;
+        return o;
     }
     public bool Save(){
         try{
