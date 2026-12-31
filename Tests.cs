@@ -35,7 +35,9 @@ internal partial class App {
 
             sim.online=false;
             int before=sim.polls;
+            sim.sent=path=>{if(path.EndsWith("/login"))AssertStatus("正在重连","正在自动登录");};
             await Check(ct);
+            sim.sent=null;
             if(connected || sim.polls-before!=3 || reads!=1 || sim.posts!=2 || opt.Count!=0)
                 throw new Exception("Expected exactly one login after confirmed eviction");
             sim.online=true;
@@ -59,8 +61,10 @@ internal partial class App {
         opt.Remember(link,"有线网络");
         await Check(ct);
         if(posts()!=2 || connected)throw new Exception("Missing login");
+        AssertStatus("正在连接","登录成功");
         await Check(ct);
         if(posts()!=2)throw new Exception("Repeated login");
+        AssertStatus("等待重试","自动重试");
         setOnline();
         await Check(ct);await Check(ct);
         if(!connected || posts()!=2 || opt.Count!=1)throw new Exception("Not reconnected");

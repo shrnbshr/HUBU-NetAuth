@@ -36,7 +36,7 @@ internal partial class App {
         rotation.BeginAnimation(RotateTransform.AngleProperty,null);
         B("Save").ClearValue(UIElement.OpacityProperty);
         if(running){
-            Feedback("正在检查当前网络…");
+            Feedback("正在登录校园网，请稍候。");
             B("Save").Opacity=1;
             if(page==1 && Animate && Movement)
                 rotation.BeginAnimation(RotateTransform.AngleProperty,new DoubleAnimation(0,360,
@@ -48,20 +48,19 @@ internal partial class App {
         var link=FormLink;
         bool trusted=opt.IsTrusted(link);
         var known=opt.Networks.FirstOrDefault(n=>n.Matches(link));
-        Text("CurrentNet").Text=trusted?known.Display:link?.Label??"等待连接";
+        Text("CurrentNet").Text=trusted?known.Display:link?.Label??"未连接网络";
         Text("CurrentNet").ToolTip=trusted?link.Label:null;
         Text("ConnectionGlyph").Text=link==null?"\uE774":link.Wifi?"\uE701":"\uE839";
-        string hint=link==null?"请连接校园网":
-            link.Wifi && string.IsNullOrEmpty(link.Ssid)?"无法读取 Wi-Fi 名称，已暂停":
-            link.Wifi && !link.CampusWifi?"非校园网，已暂停检测":
-            !link.CanProbe?"连接尚未就绪，已暂停检测":
-            trusted?"已记住":known!=null?"登录后重新确认":"尚未记住";
+        string hint=link==null?"请连接 Wi-Fi 或插上网线。":
+            link.Wifi && string.IsNullOrEmpty(link.Ssid)?"非校园网 · 读不到 Wi-Fi 名称":
+            link.Wifi && !link.CampusWifi?"非校园网 · 已暂停检测":
+            !link.CanProbe?"正在连接，稍后会自动检查。":
+            trusted?"已记住":Link.Same(link,net)?Text("State").Text:link.Wifi?"未登录":"非校园网";
         Text("TrustNote").Text=hint+(link?.CanProbe==true?"    ·    "+link.Ip:"");
         Text("Consent").Text=link?.CanProbe==true?
-            trusted?"验证成功后，账户将保存在本机并启用自动重连。":
-                "登录后保存账户并记住此网络，掉线时自动重连。":
-            link?.Wifi==true?"请连接 HUBU-STUDENT、HUBU-WLAN 或校内网线后再登录。":
-                "请先连接校园网。连接就绪后即可登录。";
+            "登录成功后，这台电脑会记住账号和网络，掉线后自动重连。":
+            link?.Wifi==true && string.IsNullOrEmpty(link.Ssid)?"读不到 Wi-Fi 名称，请重新连接校园 Wi-Fi。":
+            "请连接 HUBU-STUDENT、HUBU-WLAN 或插上校内网线。";
         B("SwitchBack").Visibility=selectedForLogin!=null?Visibility.Visible:Visibility.Collapsed;
         B("Website").IsEnabled=!SigningIn && CanVisit(link);
         B("Website").ToolTip=CanVisit(link)?"在浏览器中打开学校认证页":"确认校园网后，可在这里处理网页验证";

@@ -101,7 +101,7 @@
        <TextBlock Text="湖北大学校园网" FontWeight="DemiBold" Margin="9,0,0,0"/>
       </StackPanel>
       <TextBlock Name="State" AutomationProperties.LiveSetting="Polite" Text="正在检测" FontSize="42" FontWeight="Bold" Margin="-2,10,0,4"/>
-      <TextBlock Name="Detail" Text="正在确认本机的校园网状态" Foreground="{DynamicResource Muted}" FontSize="15"/>
+      <TextBlock Name="Detail" Text="正在检查校园网连接，请稍候。" Foreground="{DynamicResource Muted}" FontSize="15"/>
       <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
        <Button Name="MainAction" MinWidth="122" Style="{StaticResource Action}">登录校园网</Button>
        <Button Name="Refresh" Margin="11,0,0,0" Background="{DynamicResource Ghost}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE72C;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="重新检测"/></StackPanel></Button>
@@ -133,7 +133,7 @@
      <TextBlock Text="校园网账户" FontSize="25" FontWeight="DemiBold" Margin="0,0,0,20"/>
      <TextBlock Text="上网账号"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><TextBox Name="User" AutomationProperties.Name="上网账号" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
      <TextBlock Name="PwdLabel" Text="校园网密码"/><Border CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Soft}" Margin="0,7,0,19"><PasswordBox Name="Password" AutomationProperties.Name="校园网密码" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" Padding="12,10" FontSize="16" MaxLength="128" CaretBrush="{DynamicResource Accent}"/></Border>
-     <TextBlock Name="Consent" Text="登录后保存账户并记住此网络，掉线时自动重连。" TextWrapping="Wrap" LineHeight="21" MinHeight="42" Style="{StaticResource Note}"/>
+     <TextBlock Name="Consent" Text="登录成功后，这台电脑会记住账号和网络，掉线后自动重连。" TextWrapping="Wrap" LineHeight="21" MinHeight="42" Style="{StaticResource Note}"/>
      <StackPanel Orientation="Horizontal" Margin="0,19,0,11">
       <Button Name="Save" MinWidth="144" Style="{StaticResource Action}" AutomationProperties.Name="登录并启用">
        <StackPanel Orientation="Horizontal">
@@ -168,7 +168,7 @@
       </StackPanel>
       <Border Height="1" Background="{DynamicResource Line}"/>
       <TextBlock Text="仅在校内登录" FontWeight="DemiBold" FontSize="16" Margin="0,21,0,9"/>
-      <TextBlock Text="学校使用 HTTP 明文认证，账号密码可能被截获。请确认正在使用校内网络，并使用专用密码。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
+      <TextBlock Text="学校登录时不会加密账号和密码。请只在校内登录，并为校园网单独设置密码。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
       <TextBlock Text="离校后自动暂停，回到已记住的网络后恢复。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
      </StackPanel>
     </Border>

@@ -111,26 +111,29 @@ internal partial class App {
     }
     void LocalStatus(Link selected){
         int interval=45;
-        if(selected==null)Display("等待连接","请连接校园 Wi-Fi 或插入网线");
+        if(selected==null)Display("未连接网络","请连接 Wi-Fi 或插上网线。");
         else if(selected.Wifi && string.IsNullOrEmpty(selected.Ssid)){
-            Display("等待确认","无法读取当前 Wi-Fi 名称，已暂停检测。请检查无线连接");
+            Display("非校园网","读不到 Wi-Fi 名称，请重新连接校园 Wi-Fi。");
             interval=15;
         }else if(selected.Wifi && !selected.CampusWifi)
-            Display("非校园网","已暂停检测，接入已信任的校园网后自动恢复");
+            Display("非校园网","已暂停检测，连回常用的校园网后自动恢复。");
         else if(!selected.CanProbe){
-            Display("等待连接","暂时无法确认网卡或网关信息，已暂停检测");
+            Display("正在连接","网络还没准备好，稍后会自动检查。");
             interval=12;
-        }else Display("等待登录",user=="" || opt.Blocked?"在学校时，使用校园网账号登录即可":
-            "仅在校内登录。学校使用 HTTP 明文认证");
+        }else if(selected.CampusWifi)
+            Display("未登录","已连上校园 Wi-Fi，点「登录校园网」即可。");
+        else Display("非校园网","在家无需操作。在学校请点「登录校园网」。");
         Schedule(interval,true);
-        Text("Foot").Text="仅检查本机网络状态    ·    校园网检测已暂停";
+        Text("Foot").Text="校园网检测已暂停";
     }
     bool AutoAllowed(Link link)=>link!=null && user!="" && opt.Auto && !opt.Blocked && opt.IsTrusted(link) &&
         heldNetwork!=link.Key && !(page==1 && (changedPassword || Username.Text.Trim()!=user));
-    void OnlineStatus(Reply reply,string note){
+    const string OtherAccount="正在使用另一个账号，已暂停自动登录。";
+    const string Connecting="登录成功，正在连接网络。";
+    void OnlineStatus(Reply reply,string note=null){
         wasOnline=true;
         started=DateTimeOffset.TryParse(reply.online.AddTime,out var time)?time:(DateTimeOffset?)null;
-        Display("已连接",note,true);
+        Display("已连接",note??(opt.Auto?"已登录校园网，掉线后会自动重连。":"已登录校园网，自动重连已关闭。"),true);
     }
     async Task Check(CancellationToken ct){
         int epoch=Epoch;
@@ -168,12 +171,12 @@ internal partial class App {
         if(!opt.IsTrusted(selected))throw new InvalidOperationException();
         if(!reply.MatchesDevice(selected))throw new InvalidOperationException();
         var challenge=LoginIssue.Challenge(reply);
-        if(challenge!=null){if(!opt.Blocked)Pause(challenge.Message);else Display("认证暂停",challenge.Message);return;}
+        if(challenge!=null){if(!opt.Blocked)Pause(challenge.Message);else Display("登录暂停",challenge.Message);return;}
         if(state==State.Unknown)throw new InvalidOperationException();
         if(state==State.Online){
             if(user!="" && !reply.ForAccount(user)){
                 heldNetwork=selected.Key;submitted=default;
-                OnlineStatus(reply,"在线账号与保存的账号不匹配，自动登录已暂停");
+                OnlineStatus(reply,OtherAccount);
                 return;
             }
             heldNetwork=null;
@@ -182,19 +185,19 @@ internal partial class App {
                 opt.Count++;Persist();Notify("校园网已重新连接");
             }
             retry.Success();submitted=default;
-            OnlineStatus(reply,reply.dialCode=="ok:dialup"?"校园网认证通过，运营商拨号成功":"校园网认证通过");
+            OnlineStatus(reply);
             if(!preview && opt.CheckUpdates && DateTime.UtcNow>=nextUpdate)CheckRelease(true);
             return;
         }
-        if(state==State.Dialing){Display("等待拨号","校园网已认证，正在等待运营商响应");Schedule(4);return;}
-        if(state==State.DialError){Display("拨号异常","已通过认证，请在校园网网页检查拨号状态");return;}
+        if(state==State.Dialing){Display("正在连接",Connecting);Schedule(4);return;}
+        if(state==State.DialError){Display("联网失败",LoginIssue.DialFailure.Message);return;}
         if(wasOnline){opt.Drop=DateTime.Now.ToString("MM-dd HH:mm:ss");Persist();wasOnline=false;}
         if(!AutoAllowed(selected)){
-            Display("未登录",user==""?"请使用校园网账号登录":opt.Blocked?"请在账户页核对账号或完成网页验证":
-                heldNetwork==selected.Key?"请确认账号后手动登录":"自动重连已暂停");return;
+            Display("未登录",user==""?"请点「登录校园网」，输入账号和密码。":opt.Blocked?"请在「账户」检查账号和密码，再登录。":
+                !opt.Auto?"自动重连已关闭。需要上网时，点「登录校园网」。":"请确认账号后，点「登录校园网」。");return;
         }
         if(!retry.Ready(DateTime.UtcNow)){
-            Display("等待重试","下次尝试时间  "+retry.Next.ToLocalTime().ToString("HH:mm:ss"));return;
+            Display("等待重试","将在 "+retry.Next.ToLocalTime().ToString("HH:mm:ss")+" 自动重试。");return;
         }
         // Require a new, IP-matched portal session before accessing the vault.
         DropSession();portal=newPortal();
@@ -211,8 +214,8 @@ internal partial class App {
         if(status==State.Unknown)throw new InvalidOperationException();
         if(status!=State.Offline){Schedule(1);return;}
         var password=getPassword(user);
-        if(string.IsNullOrEmpty(password)){Pause("请在账户页重新输入密码并登录");return;}
-        Display("正在重新认证","已确认本机离线，正在重新连接校园网");
+        if(string.IsNullOrEmpty(password)){Pause("请在「账户」重新输入密码并登录。");return;}
+        Display("正在重连","校园网掉线了，正在自动登录。");
         var attempt=DateTime.UtcNow;
         retry.Attempts.Enqueue(attempt);retry.Delay(attempt);
         LoginIssue issue;
@@ -220,17 +223,17 @@ internal partial class App {
         finally{password=null;}
         await VerifyLink(selected,epoch,ct);
         if(!Allowed())throw new InvalidOperationException();
-        if(issue!=null){Pause(issue.Message);return;}
+        if(issue!=null){Pause(issue.Message,issue==LoginIssue.DialFailure?"联网失败":"登录暂停");return;}
         submitted=attempt;
-        Display("等待拨号","已提交认证，即将核实连接状态");
+        Display("正在连接",Connecting);
         Schedule(3);
     }
     void LastCheck(){
-        Text("Foot").Text="上次检测   "+DateTime.Now.ToString("HH:mm:ss")+"    ·    "+(AutoAllowed(net)?"自动重连已开启":"仅监测");
+        Text("Foot").Text="上次检测   "+DateTime.Now.ToString("HH:mm:ss")+"    ·    "+(AutoAllowed(net)?"自动重连已开启":"只检查，不自动登录");
     }
-    void Pause(string reason){
+    void Pause(string reason,string title="登录暂停"){
         opt.Blocked=true;opt.Auto=false;submitted=default;Persist();
-        Display("认证暂停",reason);Notify(reason);
+        Display(title,reason);Notify(reason);
     }
     void Run(){
         if(busy || quitting || loginOp!=null || Volatile.Read(ref queued)!=0)return;
@@ -244,7 +247,11 @@ internal partial class App {
         catch(Exception){
             DropSession();
             if(!cancel.IsCancellationRequested){
-                Display("状态未知","无法确认当前网络，已暂停认证，稍后重试");
+                if(Trusted)Display("检测失败","暂时查不到登录状态，稍后会自动重试。");
+                else{
+                    Display("非校园网","已暂停检测，连回常用的校园网后自动恢复。");
+                    Text("Foot").Text="校园网检测已暂停";
+                }
                 Schedule(Math.Max(10,opt.Seconds),!Trusted);
             }
         }

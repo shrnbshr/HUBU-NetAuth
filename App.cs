@@ -20,9 +20,9 @@ using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("1.4.0.0")]
-[assembly:AssemblyFileVersion("1.4.0.0")]
-[assembly:AssemblyInformationalVersion("V1.4.0")]
+[assembly:AssemblyVersion("1.4.1.0")]
+[assembly:AssemblyFileVersion("1.4.1.0")]
+[assembly:AssemblyInformationalVersion("V1.4.1")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -82,7 +82,7 @@ internal partial class App {
         if(!preview && !opt.Save())MessageBox.Show(w,"无法保存偏好设置，请检查本地文件夹权限。","HUBU NetAuth");
     }
     void UpdateAccount(){
-        Text("PwdLabel").Text=user==""?"校园网密码":"校园网密码  ·  使用已保存的密码可留空";
+        Text("PwdLabel").Text=user==""?"校园网密码":"校园网密码 · 留空使用已保存的密码";
         NetworkSummary();
         B("Forget").Visibility=user!="" || SigningIn?Visibility.Visible:Visibility.Collapsed;
         B("Save").IsEnabled=!SigningIn && FormLink?.CanProbe==true;
@@ -93,18 +93,18 @@ internal partial class App {
         else SetAction("account",user==""?"设置账户":"管理账户");
         Box("Auto").IsChecked=opt.Auto;
         trayAuto.IsChecked=opt.Auto;
-        Text("AutoNote").Text=user==""?"登录成功后，可在掉线时自动重连":
-            opt.Blocked?"认证已暂停，请在账户页重新登录":
+        Text("AutoNote").Text=user==""?"登录成功后，掉线时会自动重连。":
+            opt.Blocked?"登录暂停，请在「账户」重新登录。":
             !Trusted && net?.CanProbe==true?(opt.Auto?
-                "登录成功后记住此网络，下次接入时自动登录":"登录成功后记住此网络，自动重连仍保持关闭"):
-            !opt.Auto?"已关闭自动重连，仍可手动登录":
-            !Trusted?"回到已记忆的校园网后自动恢复":
-            heldNetwork==net.Key?"请先手动登录以确认账户":"每 "+opt.Seconds+" 秒检测一次，确认离线后自动登录";
+                "只在校内登录，学校不会加密账号和密码。登录后会记住这个网络。":"只在校内登录，学校不会加密账号和密码。登录后自动重连仍保持关闭。"):
+            !opt.Auto?"已关闭自动重连，仍可手动登录。":
+            !Trusted?"连回常用的校园网后自动恢复。":
+            heldNetwork==net.Key?"请确认账号后手动登录。":"每 "+opt.Seconds+" 秒检查一次，掉线后自动登录。";
     }
     void SetAction(string id,string label){action=id;B("MainAction").Content=label;}
     void Toggle(bool value){
         if(value&&(user==""||opt.Blocked)){
-            Box("Auto").IsChecked=false;Page(1);Feedback("请先登录校园网，成功后会自动启用重连。");return;
+            Box("Auto").IsChecked=false;Page(1);Feedback("请先登录校园网，登录后会开启自动重连。");return;
         }
         if(SigningIn)CancelLogin();
         opt.Auto=value;

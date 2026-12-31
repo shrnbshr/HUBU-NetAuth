@@ -12,6 +12,10 @@ using static Hubu.Tests;
 
 namespace Hubu {
 internal partial class App {
+    void AssertStatus(string title,string detail){
+        Assert(Text("State").Text==title && MenuPart<TextBlock>("TrayState").Text==title &&
+               Text("Detail").Text.Contains(detail),"unexpected overview or tray status: "+title);
+    }
     // Run only with --home. The app uses in-memory settings. Count and block
     // every portal, credential and browser operation, even on a mistaken match.
     internal async Task ObserveLocalOnly(){
@@ -132,11 +136,14 @@ internal partial class App {
                saves==1 && reads==0 && browsers==0 && sim.posts==2 && sim.polls==3 && !changedPassword &&
                opt.Count==0 && !NetworkOpen,"one-click first login");
         var keep=Options.Parse(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(opt));
+        AssertStatus("已连接","掉线后会自动重连");
+        Assert(Text("AutoNote").Text=="每 "+opt.Seconds+" 秒检查一次，掉线后自动登录。","check interval");
         Assert(keep.IsTrusted(wire) && keep.Auto,"remembered after reload");
         Capture("connected");
         Page(1);Capture("saved");
         foreach(var target in new[]{wire,wifi,second}){
             await ResetCase("test",target);
+            if(target.Wifi)AssertStatus("未登录","已连上校园 Wi-Fi");
             sim.statuses.Enqueue(false);sim.online=true;
             HomeLogin();await Finish();
             Assert(connected && Trusted && opt.Auto && reads==1 && saves==0 && sim.posts==2 &&
@@ -147,12 +154,14 @@ internal partial class App {
         Assert(Text("AutoNote").Text.Contains("保持关闭"),"missing manual preference");
         sim.statuses.Enqueue(false);sim.online=true;HomeLogin();await Finish();
         Assert(Trusted && connected && !opt.Auto && reads==1,"manual sign-in must respect disabled switch");
+        AssertStatus("已连接","自动重连已关闭");
+        Assert(Text("Foot").Text.EndsWith("只检查，不自动登录"),"manual footer");
         await ResetCase("test",wifi);
         sim.online=true;HomeLogin();await Finish();
         Assert(connected && Trusted && reads==0 && saves==0 && sim.posts==0,"already online with saved account");
         await ResetCase("",wire);
         sim.online=true;Fill();Submit();await Finish();
-        Assert(connected && !opt.Auto && sim.posts==0 && Text("Feedback").Text.Contains("未验证"),"unverified new user");
+        Assert(connected && !opt.Auto && sim.posts==0 && Text("Feedback").Text.Contains("没法验证新密码"),"unverified new user");
         Assert(Text("Foot").Text.Contains("未提交密码"),"unverified password must be visible");
         Unchanged("");
         await ResetCase("test",wire);
@@ -161,7 +170,8 @@ internal partial class App {
         Unchanged("test");
         await ResetCase("other",wire);
         sim.online=true;HomeLogin();await Finish();
-        Assert(connected && sim.posts==0 && reads==0 && Text("Detail").Text.Contains("账号不同"),"online account mismatch");
+        Assert(connected && sim.posts==0 && reads==0,"online account mismatch");
+        AssertStatus("已连接","正在使用另一个账号");
         Unchanged("other");
         await ResetCase("other",wire);
         sim.online=true;Fill();Submit();await Finish();
@@ -174,7 +184,7 @@ internal partial class App {
         var writer=saveCredential;
         saveCredential=(n,p)=>throw new InvalidOperationException();
         sim.statuses.Enqueue(false);sim.online=true;Fill();Submit();await Finish();
-        Assert(connected && Text("Feedback").Text.Contains("写入失败"),"credential manager write error");
+        Assert(connected && Text("Feedback").Text.Contains("没能保存账号和密码"),"credential manager write error");
         Unchanged("other");saveCredential=writer;
         Console.WriteLine("Passed: first login, ISP confirmation, both SSIDs, remembered credentials, manual login, online account checks and replacement");
 
@@ -218,7 +228,10 @@ internal partial class App {
             Assert(sim.posts<=2 && !changedPassword && !connected && !opt.Blocked &&
                    Text("Feedback").Text.Length>0,"bad result: "+failure);
             Unchanged("other");
+            if(failure=="ISP failure")AssertStatus("联网失败","账号已登录");
             if(failure=="bad password"){
+                AssertStatus("登录失败","账号或密码有误，请检查后重试。");
+                Assert(Text("TrustNote").Text.StartsWith("登录失败"),"account status should reflect the login attempt");
                 Assert(sim.posts==1 && Text("Feedback").Text.Contains("密码") && !CanVisit(wire),"password feedback");
                 Capture("rejected");
                 sim.checkBody=null;sim.statuses.Enqueue(false);sim.online=true;
@@ -268,6 +281,7 @@ internal partial class App {
         HomeLogin();
         await AwaitStep(()=>sim.polls>0 || !SigningIn);
         Assert(SigningIn && sim.polls==1,"expected active login "+SigningIn+" "+sim.polls+" "+Text("State").Text+" "+action);
+        AssertStatus("正在登录","正在登录校园网");
         LoginFromForm();Run();TestClick(MenuPart<Button>("TrayRefresh"));
         Assert(sim.polls==1,"concurrent manual and timer requests");
         var aborted=sim.lastToken;
@@ -275,6 +289,7 @@ internal partial class App {
         Assert(aborted.IsCancellationRequested,"network event did not cancel immediately");
         gate.SetResult(true);await Finish();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Assert(reads==0 && sim.posts==0 && !SigningIn && !CanVisit(wire),"late preflight");
+        AssertStatus("登录已停止","网络已切换");
         Unchanged("test");
 
         await ResetCase("",wire);
@@ -282,8 +297,10 @@ internal partial class App {
         Fill();Submit();
         await AwaitStep(()=>sim.posts==2 || !SigningIn);
         Assert(SigningIn && sim.posts==2 && !Trusted && saves==0,"early trust while dialing");
+        AssertStatus("正在连接","登录成功");
         TestClick(B("Forget"));gate.SetResult(true);await Finish();
         Assert(!changedPassword && sim.polls==1 && !SigningIn,"cancel during dial");
+        AssertStatus("已取消","需要上网时");
         Unchanged("");delay=(ms,token)=>Task.CompletedTask;
         await ResetCase("test",wire);
         links=new List<Link>{Sample(router:4)};HomeLogin();await Finish();
@@ -315,6 +332,18 @@ internal partial class App {
         sim.replies.Enqueue(@"{""code"":1,""msg"":""未登录"",""isChangePwd"":""1""}");
         await Check(ct);
         Assert(opt.Blocked && reads==0 && sim.posts==0 && !opt.Auto,"late automatic challenge sent credentials");
+        AssertStatus("登录暂停","先修改密码");
+        await ResetCase("test",wire);
+        opt.Remember(wire,"sample");opt.Auto=false;
+        await Check(ct);
+        AssertStatus("未登录","自动重连已关闭");
+        sim.statusBody="{}";await Poll();
+        AssertStatus("检测失败","稍后会自动重试");
+        sim.statusBody=Online(dial:"error");await Check(ct);
+        AssertStatus("联网失败","校园网认证页");
+        sim.statusBody=@"{""code"":2}";await Check(ct);
+        AssertStatus("登录暂停","需要验证码");
+        Assert(CanVisit(wire) && reads==0 && sim.posts==0,"status prompts must not submit credentials");
         await ResetCase("test",wire);
         opt.Remember(wire,"sample");sim.account="unexpected";sim.online=true;
         await Check(ct);sim.online=false;await Check(ct);

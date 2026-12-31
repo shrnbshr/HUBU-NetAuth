@@ -53,7 +53,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.4.0","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.4.1","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -257,7 +257,7 @@ internal partial class App {
         var bottom=B("Website");
         var label=Text("WebsiteLabel");
         user="test";opt.Auto=true;
-        Display("已连接","校园网认证通过，运营商拨号成功",true);
+        Display("已连接","已登录校园网，掉线后会自动重连。",true);
         Text("Foot").Text="上次检测   10:20:18    ·    自动重连已开启";
         await Task.Delay(200);
         Trace("Movement OS = "+SystemParameters.ClientAreaAnimation+"   tier = "+(RenderCapability.Tier>>16));

@@ -51,15 +51,16 @@ internal class Online {
     public string AddTime {get;set;}
 }
 internal sealed class LoginIssue {
+    internal static readonly LoginIssue DialFailure=new LoginIssue("账号已登录，请点「校园网认证页」查看原因。",true);
     internal readonly string Message;
     internal readonly bool NeedsPage;
     internal LoginIssue(string message,bool web=false){Message=message;NeedsPage=web;}
     internal static LoginIssue Challenge(Reply answer){
-        if(answer.code==2 || answer.Contains("验证码"))return new LoginIssue("需要验证码，请在校园网认证页完成登录",true);
+        if(answer.code==2 || answer.Contains("验证码"))return new LoginIssue("需要验证码，请点右下角「校园网认证页」。",true);
         if(answer.isChangePwd=="1" || answer.Contains("修改密码","强制改密","密码已过期"))
-            return new LoginIssue("请先在校园网认证页修改密码",true);
+            return new LoginIssue("请点右下角「校园网认证页」，先修改密码。",true);
         if(answer.Contains("二次验证","身份验证","验证身份","账号异常","账户异常","账号冻结","账号锁定","额外验证","实名认证"))
-            return new LoginIssue("请在校园网认证页完成账户验证",true);
+            return new LoginIssue("请点右下角「校园网认证页」完成验证。",true);
         return null;
     }
 }
@@ -176,8 +177,8 @@ internal class Portal : IDisposable {
             if(answer.code==null)throw new InvalidDataException();
             if(answer.code!=0){
                 if(answer.Contains("繁忙","稍后重试","服务暂不可用","在线数已达","设备数已达"))throw new HttpRequestException();
-                if(answer.Contains("密码","账号","账户","口令"))return new LoginIssue("账号或密码有误，请核对后再登录");
-                return new LoginIssue("学校未通过认证，请检查账户状态",true);
+                if(answer.Contains("密码","账号","账户","口令"))return new LoginIssue("账号或密码有误，请检查后重试。");
+                return new LoginIssue("请点右下角「校园网认证页」查看原因。",true);
             }
             if(action=="check"){
                 if(answer.isChangePwd!="0" || answer.Contains("错误","失败","已在线","已登录","已登陆","已认证") ||
@@ -187,7 +188,7 @@ internal class Portal : IDisposable {
                    answer.Classify(Network)==Reply.State.Unknown)throw new InvalidDataException();
                 DialExpected=answer.enableDial==true;
                 if(answer.Classify(Network)==Reply.State.DialError)
-                    return new LoginIssue("拨号未成功，请在校园网认证页检查",true);
+                    return LoginIssue.DialFailure;
             }
         }
         return null;

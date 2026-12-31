@@ -76,14 +76,20 @@ internal partial class App {
             await Check(ct);await Check(ct);Run();
             SignIn(blocked,user,false,false);Web();
             Assert(!NetworkOpen && portal==null && !connected,"local guard");
-            if(blocked==home){Assert(Text("State").Text=="非校园网","home state");await Capture("home");}
-            if(blocked.Wifi && blocked.Ssid==null)Assert(Text("Detail").Text.Contains("无法读取"),"missing SSID");
+            if(blocked.Physical && blocked.Wifi && !blocked.CampusWifi){
+                AssertStatus("非校园网",string.IsNullOrEmpty(blocked.Ssid)?"读不到 Wi-Fi 名称":"已暂停检测");
+                Assert(action!="login" && Text("Foot").Text=="校园网检测已暂停","blocked Wi-Fi controls");
+            }
+            if(blocked.Physical && !blocked.Wifi)AssertStatus("正在连接","网络还没准备好");
+            if(blocked==home)await Capture("home");
         }
         Connect();await Check(ct);
-        Assert(net==null && Text("State").Text=="等待连接","unplug");
+        Assert(net==null,"unplug");
+        AssertStatus("未连接网络","插上网线");
         Connect(wire,home,tun);
         await Check(ct);await Check(ct);
-        Assert(net==wire && Text("State").Text=="等待登录" && action=="login","new wire");
+        Assert(net==wire && action=="login","new wire");
+        AssertStatus("非校园网","在学校请点「登录校园网」");
         Assert(reads==0 && created==0 && sim.requests==0 && browser==0,"home or unknown traffic");
         await Capture("legacy");
         // Reject a challenge without passing any credentials to the school.
@@ -161,7 +167,9 @@ internal partial class App {
         }
         Assert(opt.IsTrusted(roam) && !opt.IsTrusted(wlan) &&
                !opt.IsTrusted(Sample(true,"HUBU-STUDENT",index:2,security:"different")),"roam and wireless identity");
-        Connect(wlan);await Check(ct);LoginFromHome();await Settle();
+        Connect(wlan);await Check(ct);
+        AssertStatus("未登录","已连上校园 Wi-Fi");
+        LoginFromHome();await Settle();
         Assert(connected && net==wlan && opt.Networks.Count==3 && sim.posts==0 && reads==0,"second campus SSID");
         Assert(!opt.IsTrusted(Sample(index:8)) && !opt.IsTrusted(Sample(gateway:"10.1.1.253")),"different adapter or gateway");
         opt=Options.Parse(new JavaScriptSerializer().Serialize(opt));
