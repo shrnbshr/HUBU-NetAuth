@@ -143,7 +143,8 @@ internal partial class App {
         Page(1);Capture("saved");
         foreach(var target in new[]{wire,wifi,second}){
             await ResetCase("test",target);
-            if(target.Wifi)AssertStatus("未登录","已连上校园 Wi-Fi");
+            AssertStatus("网络待确认",target.Wifi?"确认已连接校园 Wi-Fi":"如已接入有线校园网");
+            Assert(action=="login" && Text("AutoNote").Text.Contains("明文传输"),"unverified network login guidance");
             sim.statuses.Enqueue(false);sim.online=true;
             HomeLogin();await Finish();
             Assert(connected && Trusted && opt.Auto && reads==1 && saves==0 && sim.posts==2 &&
@@ -311,6 +312,7 @@ internal partial class App {
         var first=(DockPanel)((Border)Find<StackPanel>("NetworkRows").Children[1]).Child;
         TestClick((Button)((StackPanel)first.Children[0]).Children[0]);
         Assert(!NetworkOpen && FormLink==wire && sim.requests==0,"link selection granted trust");
+        Assert(Text("TrustNote").Text.StartsWith("网络待确认"),"unverified alternate wired connection");
         sim.statuses.Enqueue(false);sim.online=true;
         Submit();await Finish();
         Assert(Trusted && opt.IsTrusted(wire) && !opt.IsTrusted(wifi),"wrong physical target");

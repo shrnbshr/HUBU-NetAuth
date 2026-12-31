@@ -109,22 +109,27 @@ internal partial class App {
         if(Epoch!=epoch || !(await Snapshot(ct)).Any(n=>Link.Same(n,selected)) || Epoch!=epoch)
             throw new InvalidOperationException();
     }
+    const string NetworkPending="网络待确认";
+    const string DetectionPaused="检测已暂停";
+    const string WifiNameUnavailable="无法读取 Wi-Fi 名称，请重新连接后重试。";
+    void LocalNotice(string title,string note){
+        Display(title,note);
+        Text("Foot").Text=title==DetectionPaused?"连接已记住的校园网后将自动恢复检测":"校园网检测已暂停";
+    }
     void LocalStatus(Link selected){
         int interval=45;
-        if(selected==null)Display("未连接网络","请连接 Wi-Fi 或插上网线。");
+        if(selected==null)LocalNotice("未连接网络","请连接 Wi-Fi 或插上网线。");
         else if(selected.Wifi && string.IsNullOrEmpty(selected.Ssid)){
-            Display("非校园网","读不到 Wi-Fi 名称，请重新连接校园 Wi-Fi。");
+            LocalNotice(DetectionPaused,WifiNameUnavailable);
             interval=15;
         }else if(selected.Wifi && !selected.CampusWifi)
-            Display("非校园网","已暂停检测，连回常用的校园网后自动恢复。");
+            LocalNotice(DetectionPaused,"当前 Wi-Fi 不在支持列表中。");
         else if(!selected.CanProbe){
-            Display("正在连接","网络还没准备好，稍后会自动检查。");
+            LocalNotice("正在连接","网络还没准备好，稍后会自动检查。");
             interval=12;
-        }else if(selected.CampusWifi)
-            Display("未登录","已连上校园 Wi-Fi，点「登录校园网」即可。");
-        else Display("非校园网","在家无需操作。在学校请点「登录校园网」。");
+        }else LocalNotice(NetworkPending,selected.CampusWifi?
+            "确认已连接校园 Wi-Fi 后，请点击「登录校园网」。":"如已接入有线校园网，请点击「登录校园网」。");
         Schedule(interval,true);
-        Text("Foot").Text="校园网检测已暂停";
     }
     bool AutoAllowed(Link link)=>link!=null && user!="" && opt.Auto && !opt.Blocked && opt.IsTrusted(link) &&
         heldNetwork!=link.Key && !(page==1 && (changedPassword || Username.Text.Trim()!=user));
@@ -248,10 +253,7 @@ internal partial class App {
             DropSession();
             if(!cancel.IsCancellationRequested){
                 if(Trusted)Display("检测失败","暂时查不到登录状态，稍后会自动重试。");
-                else{
-                    Display("非校园网","已暂停检测，连回常用的校园网后自动恢复。");
-                    Text("Foot").Text="校园网检测已暂停";
-                }
+                else LocalNotice(DetectionPaused,"暂时无法获取网络信息，稍后将自动重试。");
                 Schedule(Math.Max(10,opt.Seconds),!Trusted);
             }
         }

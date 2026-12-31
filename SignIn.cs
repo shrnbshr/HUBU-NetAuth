@@ -46,7 +46,7 @@ internal partial class App {
         Display(title,reason);
         Feedback(reason);
         Text("Foot").Text=website?"请打开右下角的「校园网认证页」":
-            page==0 && !Trusted?"只在校内登录，学校不会加密账号和密码。":"已保存的账号和网络没有变化";
+            page==0 && !Trusted?LoginSafety:"已保存的账号和网络没有变化";
     }
     void ExistingSession(Link link,Reply status,string note,string advice){
         if(opt.IsTrusted(link) && !status.ForAccount(user))heldNetwork=link.Key;
@@ -59,7 +59,7 @@ internal partial class App {
     async void SignIn(Link selected,string name,bool entered,bool enable){
         if(SigningIn || quitting || installing || Volatile.Read(ref queued)!=0)return;
         if(selected?.CanProbe!=true || string.IsNullOrWhiteSpace(name) || (!entered && name!=user)){
-            Feedback("请先连接校园 Wi-Fi 或校内网线。");
+            Feedback("请先通过 Wi-Fi 或网线接入校园网。");
             return;
         }
         var epoch=Epoch;

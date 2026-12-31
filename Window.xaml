@@ -167,9 +167,9 @@
        <Button Name="SwitchBack" Background="Transparent" Foreground="{DynamicResource Accent}" Margin="9,0,0,0" Content="使用默认连接" Visibility="Collapsed"/>
       </StackPanel>
       <Border Height="1" Background="{DynamicResource Line}"/>
-      <TextBlock Text="仅在校内登录" FontWeight="DemiBold" FontSize="16" Margin="0,21,0,9"/>
-      <TextBlock Text="学校登录时不会加密账号和密码。请只在校内登录，并为校园网单独设置密码。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
-      <TextBlock Text="离校后自动暂停，回到已记住的网络后恢复。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
+      <TextBlock Text="登录安全" FontWeight="DemiBold" FontSize="16" Margin="0,21,0,9"/>
+      <TextBlock Text="登录前请确认已接入校园网。账号和密码将以明文传输，请使用独立密码。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}"/>
+      <TextBlock Text="仅在已记住的校园网上自动检测，切换至其他网络时暂停。" TextWrapping="Wrap" LineHeight="23" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"/>
      </StackPanel>
     </Border>
    </Grid>

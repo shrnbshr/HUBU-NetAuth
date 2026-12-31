@@ -20,9 +20,9 @@ using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("1.4.1.0")]
-[assembly:AssemblyFileVersion("1.4.1.0")]
-[assembly:AssemblyInformationalVersion("V1.4.1")]
+[assembly:AssemblyVersion("1.4.2.0")]
+[assembly:AssemblyFileVersion("1.4.2.0")]
+[assembly:AssemblyInformationalVersion("V1.4.2")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -81,6 +81,7 @@ internal partial class App {
     void Persist(){
         if(!preview && !opt.Save())MessageBox.Show(w,"无法保存偏好设置，请检查本地文件夹权限。","HUBU NetAuth");
     }
+    const string LoginSafety="登录前请确认已接入校园网。账号和密码将以明文传输。";
     void UpdateAccount(){
         Text("PwdLabel").Text=user==""?"校园网密码":"校园网密码 · 留空使用已保存的密码";
         NetworkSummary();
@@ -95,10 +96,10 @@ internal partial class App {
         trayAuto.IsChecked=opt.Auto;
         Text("AutoNote").Text=user==""?"登录成功后，掉线时会自动重连。":
             opt.Blocked?"登录暂停，请在「账户」重新登录。":
-            !Trusted && net?.CanProbe==true?(opt.Auto?
-                "只在校内登录，学校不会加密账号和密码。登录后会记住这个网络。":"只在校内登录，学校不会加密账号和密码。登录后自动重连仍保持关闭。"):
+            !Trusted && net?.CanProbe==true?LoginSafety+(opt.Auto?
+                "登录成功后将记住此网络。":"登录后自动重连仍保持关闭。"):
             !opt.Auto?"已关闭自动重连，仍可手动登录。":
-            !Trusted?"连回常用的校园网后自动恢复。":
+            !Trusted?"连接已记住的校园网后，自动重连将恢复。":
             heldNetwork==net.Key?"请确认账号后手动登录。":"每 "+opt.Seconds+" 秒检查一次，掉线后自动登录。";
     }
     void SetAction(string id,string label){action=id;B("MainAction").Content=label;}

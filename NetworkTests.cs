@@ -77,8 +77,9 @@ internal partial class App {
             SignIn(blocked,user,false,false);Web();
             Assert(!NetworkOpen && portal==null && !connected,"local guard");
             if(blocked.Physical && blocked.Wifi && !blocked.CampusWifi){
-                AssertStatus("非校园网",string.IsNullOrEmpty(blocked.Ssid)?"读不到 Wi-Fi 名称":"已暂停检测");
-                Assert(action!="login" && Text("Foot").Text=="校园网检测已暂停","blocked Wi-Fi controls");
+                AssertStatus("检测已暂停",string.IsNullOrEmpty(blocked.Ssid)?"无法读取 Wi-Fi 名称":"当前 Wi-Fi 不在支持列表中。");
+                Assert(action!="login" && Text("Foot").Text.Contains("自动恢复检测") &&
+                       Text("TrustNote").Text.StartsWith("检测已暂停"),"blocked Wi-Fi controls");
             }
             if(blocked.Physical && !blocked.Wifi)AssertStatus("正在连接","网络还没准备好");
             if(blocked==home)await Capture("home");
@@ -86,10 +87,17 @@ internal partial class App {
         Connect();await Check(ct);
         Assert(net==null,"unplug");
         AssertStatus("未连接网络","插上网线");
+        var enumerate=linksNow;
+        try{
+            linksNow=()=>throw new InvalidOperationException();
+            await Poll();
+            AssertStatus("检测已暂停","暂时无法获取网络信息");
+        }finally{linksNow=enumerate;}
         Connect(wire,home,tun);
         await Check(ct);await Check(ct);
         Assert(net==wire && action=="login","new wire");
-        AssertStatus("非校园网","在学校请点「登录校园网」");
+        AssertStatus("网络待确认","如已接入有线校园网，请点击「登录校园网」。");
+        Assert(Text("TrustNote").Text.StartsWith("网络待确认"),"pending wired status on account page");
         Assert(reads==0 && created==0 && sim.requests==0 && browser==0,"home or unknown traffic");
         await Capture("legacy");
         // Reject a challenge without passing any credentials to the school.
@@ -164,11 +172,12 @@ internal partial class App {
             Sample(true,"HUBU-STUDENT",index:2,security:"open")}){
             int originalRequests=sim.requests;Connect(wrong);await Check(ct);
             Assert(!Trusted && sim.requests==originalRequests,"matching SSID alone is not sufficient");
+            AssertStatus("网络待确认","确认已连接校园 Wi-Fi");
         }
         Assert(opt.IsTrusted(roam) && !opt.IsTrusted(wlan) &&
                !opt.IsTrusted(Sample(true,"HUBU-STUDENT",index:2,security:"different")),"roam and wireless identity");
         Connect(wlan);await Check(ct);
-        AssertStatus("未登录","已连上校园 Wi-Fi");
+        AssertStatus("网络待确认","确认已连接校园 Wi-Fi 后，请点击「登录校园网」。");
         LoginFromHome();await Settle();
         Assert(connected && net==wlan && opt.Networks.Count==3 && sim.posts==0 && reads==0,"second campus SSID");
         Assert(!opt.IsTrusted(Sample(index:8)) && !opt.IsTrusted(Sample(gateway:"10.1.1.253")),"different adapter or gateway");

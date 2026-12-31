@@ -52,15 +52,15 @@ internal partial class App {
         Text("CurrentNet").ToolTip=trusted?link.Label:null;
         Text("ConnectionGlyph").Text=link==null?"\uE774":link.Wifi?"\uE701":"\uE839";
         string hint=link==null?"请连接 Wi-Fi 或插上网线。":
-            link.Wifi && string.IsNullOrEmpty(link.Ssid)?"非校园网 · 读不到 Wi-Fi 名称":
-            link.Wifi && !link.CampusWifi?"非校园网 · 已暂停检测":
+            link.Wifi && string.IsNullOrEmpty(link.Ssid)?DetectionPaused+" · 无法读取 Wi-Fi 名称":
+            link.Wifi && !link.CampusWifi?DetectionPaused+" · 不支持当前 Wi-Fi":
             !link.CanProbe?"正在连接，稍后会自动检查。":
-            trusted?"已记住":Link.Same(link,net)?Text("State").Text:link.Wifi?"未登录":"非校园网";
+            trusted?"已记住":Link.Same(link,net)?Text("State").Text:NetworkPending;
         Text("TrustNote").Text=hint+(link?.CanProbe==true?"    ·    "+link.Ip:"");
         Text("Consent").Text=link?.CanProbe==true?
             "登录成功后，这台电脑会记住账号和网络，掉线后自动重连。":
-            link?.Wifi==true && string.IsNullOrEmpty(link.Ssid)?"读不到 Wi-Fi 名称，请重新连接校园 Wi-Fi。":
-            "请连接 HUBU-STUDENT、HUBU-WLAN 或插上校内网线。";
+            link?.Wifi==true && string.IsNullOrEmpty(link.Ssid)?WifiNameUnavailable:
+            "请连接 HUBU-STUDENT、HUBU-WLAN 或通过网线接入校园网。";
         B("SwitchBack").Visibility=selectedForLogin!=null?Visibility.Visible:Visibility.Collapsed;
         B("Website").IsEnabled=!SigningIn && CanVisit(link);
         B("Website").ToolTip=CanVisit(link)?"在浏览器中打开学校认证页":"确认校园网后，可在这里处理网页验证";
@@ -182,7 +182,7 @@ internal partial class App {
             else AddRow(item.Display,detail,"移除",()=>{pendingRemoval=item.Id;RefreshManager();},
                 item.Pending?(Action)null:()=>Rename(item));
         }
-        if(rows.Children.Count==0)AddRow("暂无可用网络","在校内登录成功后，网络会出现在这里。",null,null);
+        if(rows.Children.Count==0)AddRow("暂无可用网络","成功登录校园网后，此处将显示已记住的网络。",null,null);
         Text("ManageHint").Text=available.Length>0?"选择连接后，回到账户页点击登录才会提交登录信息。":
             "记录仅保存在本机。移除一个网络，不影响其他网络的自动登录。";
     }
