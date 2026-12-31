@@ -20,9 +20,9 @@ using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("1.4.2.0")]
-[assembly:AssemblyFileVersion("1.4.2.0")]
-[assembly:AssemblyInformationalVersion("V1.4.2")]
+[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyFileVersion("2.0.0.0")]
+[assembly:AssemblyInformationalVersion("V2.0.0")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -120,7 +120,15 @@ internal partial class App {
         Click("Hide",Hide);
         Click("Exit",Quit);
         for(int j=0;j<4;j++){int k=j;Click("Nav"+k,()=>Page(k));}
-        for(int j=0;j<3;j++){int k=j;Click("Theme"+k,()=>{Theme(k);Persist();});}
+        for(int j=0;j<3;j++){
+            int k=j;
+            Click("Theme"+k,()=>{Theme(k);Persist();});
+            CampusButton(k).Checked+=(s,e)=>{
+                if(opt.Campus==k)return;
+                ApplyTheme(opt.Theme,k);
+                Persist();
+            };
+        }
         foreach(var s in intervals)Click("Sec"+s,()=>{opt.Seconds=s;Intervals();Persist();UpdateAccount();Schedule(1);});
         Click("Website",Web);
         Click("Refresh",()=>{if(!busy)Run();});

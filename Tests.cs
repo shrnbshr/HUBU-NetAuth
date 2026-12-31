@@ -218,6 +218,7 @@ class Tests {
                 }
             }
             Console.WriteLine("Rendered 8 views");
+            ui.RenderCampuses();
         }catch(Exception e){Console.WriteLine(e.GetBaseException().GetType().Name+" "+e.GetBaseException().Message+" "+e.GetBaseException().StackTrace);Environment.ExitCode=1;}
     }
 }

@@ -39,6 +39,50 @@
    <Setter Property="Padding" Value="23,12"/>
    <Setter Property="FontWeight" Value="DemiBold"/>
   </Style>
+  <Style x:Key="CampusChoice" TargetType="RadioButton">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="GroupName" Value="Campus"/>
+   <Setter Property="Margin" Value="4,0"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Grid Background="Transparent" SnapsToDevicePixels="True">
+       <Border Name="Ring" CornerRadius="13" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Opacity="0"/>
+       <Border Margin="4" CornerRadius="9" Background="{TemplateBinding Background}" RenderOptions.BitmapScalingMode="HighQuality"/>
+       <Border Margin="4" CornerRadius="9" Background="{DynamicResource Paper}" IsHitTestVisible="False">
+        <Border.OpacityMask>
+         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="#17000000" Offset="0"/>
+          <GradientStop Color="#77000000" Offset=".42"/>
+          <GradientStop Color="#00000000" Offset=".59"/>
+         </LinearGradientBrush>
+        </Border.OpacityMask>
+       </Border>
+       <Border Name="Over" Margin="4" CornerRadius="9" Background="{DynamicResource Ink}" Opacity="0" IsHitTestVisible="False"/>
+       <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+        <Grid Width="17" Height="17">
+         <Ellipse Name="Mark" Stroke="{DynamicResource Muted}" StrokeThickness="1.2" Opacity=".68"/>
+         <Path Name="Tick" Data="M 4.5,8.5 L 7.25,11.25 L 12.5,5.75" Stroke="White" StrokeThickness="1.8"
+               StrokeStartLineCap="Round" StrokeLineJoin="Round" StrokeEndLineCap="Round" Opacity="0"/>
+        </Grid>
+        <TextBlock Text="{TemplateBinding Content}" Margin="8,0,0,0" Foreground="{TemplateBinding Foreground}"
+                   FontSize="14" FontWeight="DemiBold" VerticalAlignment="Center"/>
+       </StackPanel>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+        <Setter TargetName="Mark" Property="Opacity" Value="1"/>
+        <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Solid}"/>
+        <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Solid}"/>
+        <Setter TargetName="Tick" Property="Opacity" Value="1"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
   <Style TargetType="CheckBox">
    <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
@@ -82,6 +126,18 @@
    <StackPanel Name="Page0">
     <Grid Height="302">
      <Image Name="Scene" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <Border Name="NightShade" Visibility="Collapsed" IsHitTestVisible="False">
+      <Border.Background>
+       <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF232323" Offset=".12"/>
+        <GradientStop Color="#F5232323" Offset=".24"/>
+        <GradientStop Color="#A8232323" Offset=".35"/>
+        <GradientStop Color="#45232323" Offset=".43"/>
+        <GradientStop Color="#09232323" Offset=".51"/>
+        <GradientStop Color="#00232323" Offset=".56"/>
+       </LinearGradientBrush>
+      </Border.Background>
+     </Border>
      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="47,0,0,0">
       <StackPanel Orientation="Horizontal">
        <Grid Width="18" Height="18" IsHitTestVisible="False">
@@ -179,8 +235,8 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Height="320" Margin="0,10,0,8"><TextBlock Name="Logs" LineHeight="31" TextWrapping="Wrap"/></ScrollViewer>
     <TextBlock Text="仅在本机保留最近 200 条记录" Style="{StaticResource Note}"/>
    </StackPanel>
-   <StackPanel Name="Page3" Visibility="Hidden" Margin="44,20,44,4">
-    <DockPanel Height="40" Margin="0,0,0,11">
+   <StackPanel Name="Page3" Visibility="Hidden" Margin="44,16,44,4">
+    <DockPanel Height="40" Margin="0,0,0,3">
      <Button Name="Exit" DockPanel.Dock="Right" Padding="16,8" ToolTip="停止监测并退出。关闭主窗口会保留托盘运行。">
       <StackPanel Orientation="Horizontal">
        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Text="&#xE7E8;"/>
@@ -189,7 +245,7 @@
      </Button>
      <TextBlock Text="偏好设置" FontSize="25" VerticalAlignment="Center" FontWeight="DemiBold"/>
     </DockPanel>
-    <DockPanel Height="65">
+    <DockPanel Height="48">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Border CornerRadius="12" Padding="2,4" Background="{DynamicResource Soft}"><Grid Name="ThemeStrip" Width="300" Height="34" VerticalAlignment="Center">
       <Border Name="ThemePill" Width="96" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
               Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
@@ -203,14 +259,17 @@
      </Grid></Border></StackPanel>
      <StackPanel Orientation="Horizontal">
       <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE790;"/>
-      <StackPanel VerticalAlignment="Center">
-       <TextBlock Text="外观" FontSize="15" FontWeight="DemiBold"/>
-       <TextBlock Text="切换界面配色与湖畔风景" Style="{StaticResource Note}" Margin="0,5,0,0"/>
-      </StackPanel>
+       <TextBlock Text="外观" FontSize="15" FontWeight="DemiBold" VerticalAlignment="Center"/>
      </StackPanel>
     </DockPanel>
+    <UniformGrid Name="CampusChoices" Rows="1" Height="70" Margin="-8,3,-8,6" AutomationProperties.Name="校园主题"
+                 KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Once">
+     <RadioButton Name="Campus0" Style="{StaticResource CampusChoice}" Content="默认主题"/>
+     <RadioButton Name="Campus1" Style="{StaticResource CampusChoice}" Content="武昌校区"/>
+     <RadioButton Name="Campus2" Style="{StaticResource CampusChoice}" Content="长江新区校区"/>
+    </UniformGrid>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="65">
+    <DockPanel Height="57">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Border CornerRadius="12" Padding="2,4" Background="{DynamicResource Soft}"><Grid Name="SecStrip" Width="300" Height="34" VerticalAlignment="Center">
       <Border Name="SecPill" Width="56" Margin="2,0" CornerRadius="9" HorizontalAlignment="Left" IsHitTestVisible="False"
               Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
@@ -233,7 +292,7 @@
      </StackPanel>
     </DockPanel>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="65">
+    <DockPanel Height="57">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><CheckBox Name="Startup" AutomationProperties.Name="开机启动"/></StackPanel>
      <StackPanel Orientation="Horizontal">
       <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE7E7;"/>
@@ -244,7 +303,7 @@
      </StackPanel>
     </DockPanel>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="65">
+    <DockPanel Height="57">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><CheckBox Name="Notify" AutomationProperties.Name="桌面通知"/></StackPanel>
      <StackPanel Orientation="Horizontal">
       <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xEA8F;"/>
@@ -255,7 +314,7 @@
      </StackPanel>
     </DockPanel>
     <Border Height="1" Background="{DynamicResource Line}"/>
-    <DockPanel Height="65">
+    <DockPanel Height="57">
      <CheckBox Name="CheckUpdates" AutomationProperties.Name="自动检查更新" DockPanel.Dock="Right" VerticalAlignment="Center"/>
      <StackPanel Orientation="Horizontal">
       <TextBlock Foreground="{DynamicResource Accent}" Margin="0,0,20,0" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="21" Text="&#xE895;"/>
@@ -265,7 +324,7 @@
       </StackPanel>
      </StackPanel>
     </DockPanel>
-    <Border Name="About" Margin="0,12,0,0" CornerRadius="14" Background="{DynamicResource Soft}" Padding="20,0" Height="82">
+    <Border Name="About" Margin="0,9,0,0" CornerRadius="14" Background="{DynamicResource Soft}" Padding="20,0" Height="74">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
        <Button Name="Repo" Background="Transparent" Padding="13,10" Foreground="{DynamicResource Muted}">
@@ -311,10 +370,10 @@
   </DockPanel>
   <Image Name="ThemeCover" Stretch="Fill" Grid.RowSpan="3" IsHitTestVisible="False" Visibility="Collapsed"/>
   <Grid Name="NetworkLayer" Grid.RowSpan="3" Visibility="Collapsed" Opacity="0" KeyboardNavigation.TabNavigation="Cycle"
-        KeyboardNavigation.DirectionalNavigation="Contained" Background="#66071820">
+        KeyboardNavigation.DirectionalNavigation="Contained" Background="{DynamicResource Scrim}">
    <Grid Name="NetworkCard" Width="470" HorizontalAlignment="Center" VerticalAlignment="Center">
     <Border CornerRadius="20" Background="{DynamicResource Paper}">
-     <Border.Effect><DropShadowEffect Color="#001922" BlurRadius="36" ShadowDepth="8" Opacity=".25"/></Border.Effect>
+     <Border.Effect><DropShadowEffect Color="{DynamicResource Shadow}" BlurRadius="36" ShadowDepth="8" Opacity=".25"/></Border.Effect>
     </Border>
     <Border CornerRadius="20" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="26,25,26,23">
      <StackPanel>
@@ -373,10 +432,10 @@
    </Grid>
   </Grid>
   <Grid Name="UpdateLayer" Grid.RowSpan="3" Visibility="Collapsed" Opacity="0" KeyboardNavigation.TabNavigation="Cycle"
-        KeyboardNavigation.DirectionalNavigation="Contained" Background="#66071820">
+        KeyboardNavigation.DirectionalNavigation="Contained" Background="{DynamicResource Scrim}">
    <Grid Name="UpdateCard" Width="432" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin=".5,.5">
     <Border CornerRadius="20" Background="{DynamicResource Paper}">
-     <Border.Effect><DropShadowEffect Color="#001922" BlurRadius="36" ShadowDepth="8" Opacity=".25"/></Border.Effect>
+     <Border.Effect><DropShadowEffect Color="{DynamicResource Shadow}" BlurRadius="36" ShadowDepth="8" Opacity=".25"/></Border.Effect>
     </Border>
     <Border CornerRadius="20" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="26,25,26,23">
      <StackPanel>

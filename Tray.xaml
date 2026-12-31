@@ -37,7 +37,7 @@
  <Grid Name="TrayStage" Background="Transparent">
   <Grid Name="TrayCard" Margin="12">
    <Border Background="{DynamicResource Paper}" CornerRadius="16">
-    <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Color="#001922" Opacity=".24"/></Border.Effect>
+    <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Color="{DynamicResource Shadow}" Opacity=".24"/></Border.Effect>
    </Border>
    <Border CornerRadius="16" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Paper}" Padding="6">
     <StackPanel>

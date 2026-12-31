@@ -31,6 +31,90 @@ internal partial class App {
         png.Frames.Add(BitmapFrame.Create(bmp));
         using(var f=File.Create("obj/"+name+".png"))png.Save(f);
     }
+    static bool SameImage(BitmapSource actual,BitmapSource expected){
+        if(actual==null || actual.PixelWidth!=expected.PixelWidth || actual.PixelHeight!=expected.PixelHeight ||
+           actual.Format!=expected.Format)return false;
+        int stride=(actual.PixelWidth*actual.Format.BitsPerPixel+7)/8;
+        var row=new byte[stride];
+        var reference=new byte[stride];
+        for(int y=0;y<actual.PixelHeight;y+=73){
+            var area=new Int32Rect(0,y,actual.PixelWidth,1);
+            actual.CopyPixels(area,row,stride,0);
+            expected.CopyPixels(area,reference,stride,0);
+            if(!row.SequenceEqual(reference))return false;
+        }
+        return true;
+    }
+
+    static double Contrast(Color a,Color b){
+        double Linear(double x)=>x<=.04045?x/12.92:Math.Pow((x+.055)/1.055,2.4);
+        double Light(Color x)=>.2126*Linear(x.R/255d)+.7152*Linear(x.G/255d)+.0722*Linear(x.B/255d)+.05;
+        return Math.Max(Light(a),Light(b))/Math.Min(Light(a),Light(b));
+    }
+
+    internal void RenderCampuses(){
+        Color Swatch(string name)=>((SolidColorBrush)ColorOf(name)).Color;
+        var legacy=Options.Parse("{\"Theme\":2,\"Seconds\":30,\"Auto\":true}");
+        Assert(legacy.Campus==0 && legacy.Theme==2 && legacy.Seconds==30 && legacy.Auto,"legacy appearance");
+        foreach(int bad in new[]{-1,3,100})
+            Assert(Options.Parse("{\"Campus\":"+bad+",\"Theme\":1}").Campus==0,"invalid campus");
+        var filenames=new[,]{{"day.png","night.png"},{"wuchang-day.jpg","wuchang-night.jpg"},
+                            {"changjiang-day.jpg","changjiang-night.jpg"}};
+        var root=(FrameworkElement)w.Content;
+        var json=new System.Web.Script.Serialization.JavaScriptSerializer();
+        var link=net;
+        var status=Text("State").Text;
+        string before=json.Serialize(opt.Networks);
+        var colors=new System.Collections.Generic.HashSet<Color>();
+        for(int campus=0;campus<3;campus++){
+            Page(3);
+            CampusButton(campus).IsChecked=true;
+            foreach(int mode in new[]{1,2}){
+                string id="campus-"+campus+"-"+mode;
+                TestClick(B("Theme"+mode));
+                SaveView(root,id+"-settings");
+                var prefs=Options.Parse(json.Serialize(opt));
+                Assert(prefs.Campus==campus && prefs.Theme==mode && prefs.Auto==opt.Auto &&
+                       before==json.Serialize(prefs.Networks) && link==net && status==Text("State").Text,"theme changed session");
+                Assert(tokens.All(t=>w.Resources[t]==trayPanel.Resources[t]) &&
+                       colors.Add(((SolidColorBrush)ColorOf("Accent")).Color),"tray or campus accent");
+                Assert(Find<Border>("NightShade").Visibility==(mode==2?Visibility.Visible:Visibility.Collapsed),
+                       "night shade in wrong mode");
+                if(mode==2){
+                    foreach(string name in new[]{"Paper","Ink","Muted","Soft","Line","Off","Ghost","TrayHover","Scrim"}){
+                        var c=Swatch(name);
+                        Assert(c.R==c.G && c.G==c.B,"tinted dark surface or text: "+name);
+                    }
+                    Assert((Color)w.Resources["Shadow"]==Colors.Black && (Color)trayPanel.Resources["Shadow"]==Colors.Black,
+                           "tinted shadow");
+                    Assert(Contrast(Swatch("Soft"),Swatch("Solid"))>=3 && Contrast(Swatch("Soft"),Swatch("Off"))>=3,
+                           "switch track contrast");
+                    Assert(Contrast(Swatch("Muted"),Swatch("Soft"))>=4.5 && Contrast(Swatch("Accent"),Swatch("Active"))>=4.5,
+                           "secondary or selected text contrast");
+                }
+                Assert(Contrast(Colors.White,Swatch("Solid"))>=4.5,"primary button contrast");
+                for(int i=0;i<3;i++){
+                    var button=CampusButton(i);
+                    var preview=button.Background as ImageBrush;
+                    Assert(button.IsChecked==(i==campus) && preview==thumbnails[i,mode-1] &&
+                           ((BitmapSource)preview.ImageSource).PixelWidth==512,"thumbnail selection");
+                }
+                var pages=Find<Grid>("Pages");
+                var about=Find<Border>("About");
+                Assert(about.TranslatePoint(new Point(0,about.ActualHeight),pages).Y<=pages.ActualHeight-3,"settings cropped");
+                Page(0);
+                SaveView(root,id);
+                Assert(SameImage(Find<Image>("Scene").Source as BitmapSource,LoadImage(filenames[campus,mode-1])),
+                       "wrong scene "+id);
+                SaveView((FrameworkElement)trayPanel.Content,id+"-tray",(int)trayPanel.Width,(int)trayPanel.Height);
+                Page(3);
+            }
+            TestClick(B("Theme0"));
+            Assert(opt.Campus==campus && opt.Theme==0 && isDark==SystemDark(),"system color mode");
+        }
+        Trace("Passed: legacy settings, independent modes, six landscapes, radio selection, panel bounds and tray colors");
+    }
+
     internal void RenderTray(int choice){
         Assert(trayAuto.IsChecked==opt.Auto,"tray toggle");
         Assert(trayPanel.Resources["Paper"]==w.Resources["Paper"],"palette mismatch");
@@ -53,7 +137,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V1.4.2","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V2.0.0","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -223,7 +307,7 @@ internal partial class App {
     }
     async Task CheckUpdatePanel(FrameworkElement root){
         keyboardAction=true;Page(3);
-        ShowOffer(new UpdateInfo{version="1.5.0",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
+        ShowOffer(new UpdateInfo{version="2.0.1",size=2700000,notes="•  优化托盘菜单在不同缩放比例下的显示。\n•  改善休眠唤醒后的网络检测。\n•  修复部分设备上的主题切换问题。"});
         Assert(Part("UpdateBadge").IsVisible && B("UpdateButton").IsEnabled,"update badge");
         foreach(int theme in new[]{1,2}){
             keyboardAction=true;Theme(theme);keyboardAction=false;
@@ -292,6 +376,27 @@ internal partial class App {
         Assert(over.Opacity>.05 && over.ActualWidth==bottom.ActualWidth,"small hover");
         Hover(bottom,false);
         await Task.Delay(520);
+        var campus1=CampusButton(1);
+        TestMotion=true;SlowMotion=2;
+        campus1.IsChecked=true;
+        Assert(cover.Source==null && ColorOf("Accent").HasAnimatedProperties && opt.Theme==1,"campus accent transition");
+        await Task.Delay(65);
+        CampusButton(2).IsChecked=true;
+        await Task.Delay(65);
+        TestClick(B("Theme2"));
+        await Task.Delay(80);
+        TestClick(B("Nav0"));
+        await Task.Delay(540);
+        Assert(cover.Source==null && opt.Campus==2 && opt.Theme==2 && hero.IsVisible &&
+               SameImage(Find<Image>("Scene").Source as BitmapSource,LoadImage("changjiang-night.jpg")),
+               "interrupted campus and color mode switches");
+        keyboardAction=true;
+        TestClick(B("Nav3"));
+        TestClick(B("Theme1"));
+        CampusButton(0).IsChecked=true;
+        Assert(cover.Source==null && opt.Campus==0 && opt.Theme==1,"keyboard campus switches");
+        keyboardAction=false;SlowMotion=4;
+        Trace("Passed: quick campus and color changes, navigation interruption, keyboard");
         var time=System.Diagnostics.Stopwatch.StartNew();
         TestClick(B("Theme2"));
         Trace("Theme setup took "+time.ElapsedMilliseconds+" ms");
@@ -308,7 +413,7 @@ internal partial class App {
         TestClick(B("Theme2"));
         await Task.Delay(1260);
         Assert(cover.Source==null && cover.OpacityMask==null && cover.Visibility!=Visibility.Visible && isDark==true,"active snapshot retained");
-        Assert(Find<Image>("Scene").Source==night,"wrong landscape");
+        Assert(SameImage(Find<Image>("Scene").Source as BitmapSource,LoadImage("night.png")),"wrong landscape");
         SaveView(root,"theme-done");
         SlowMotion=1;
         TestClick(B("Nav2")); await Task.Delay(55);

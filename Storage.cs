@@ -51,6 +51,8 @@ internal class Options {
     public long LastUpdateCheckUtc {get;set;}
     public int Seconds {get;set;}=10;
     public int Theme {get;set;}
+    // Presentation only. Missing in older settings, so the existing landscape remains selected.
+    public int Campus {get;set;}
     // The old format never recorded a verified online session or SSID.
     public List<string> Trusted {get;set;}
     public List<KnownNetwork> Networks {get;set;}=new List<KnownNetwork>();
@@ -75,6 +77,7 @@ internal class Options {
         var o=new JavaScriptSerializer().Deserialize<Options>(config)??new Options();
         if(!new[]{5,10,15,30,60}.Contains(o.Seconds))o.Seconds=10;
         if(o.Theme<0||o.Theme>2)o.Theme=0;
+        if(o.Campus<0||o.Campus>2)o.Campus=0;
         var seen=new HashSet<string>();
         o.Networks=(o.Networks??new List<KnownNetwork>()).Where(n=>n!=null && n.Valid && seen.Add(n.Id)).ToList();
         foreach(string old in o.Trusted??new List<string>()){

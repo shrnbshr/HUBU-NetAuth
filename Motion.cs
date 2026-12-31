@@ -9,31 +9,11 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using Microsoft.Win32;
 
 namespace Hubu {
 internal partial class App {
-    // Reuse the two native bitmap resources across switches. Never write a window capture to disk.
-    readonly BitmapSource day = LoadImage("day.png"), night = LoadImage("night.png");
-    bool? isDark;
     bool keyboardAction;
     int coverGeneration;
-
-    static readonly string[] tokens={"Paper","Ink","Muted","Soft","Line","Accent","Solid","Off","Ghost","Active","Warn","TrayHover"};
-    static readonly string[] darkPalette="11232B E7F5F1 AFC6CE 1C333D 304B55 77E0C7 08796D 647983 274853 204943 FFBB73 223E47".Split(' ');
-    static readonly string[] lightPalette="FFFFFF 123E42 506972 F2F7F8 DAE7E8 006A60 05796F 91A6AD FAFFFF DDF4EE C47726 E5F3F0".Split(' ');
-    static BitmapSource LoadImage(string id){
-        using(var stream=Resource(id)){
-            var bitmap=BitmapFrame.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
-            bitmap.Freeze();
-            return bitmap;
-        }
-    }
-    static bool SystemDark(){
-        const string path=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-        try{return Convert.ToInt32(Registry.GetValue(path,"AppsUseLightTheme",1)??1)==0;}
-        catch{return false;}
-    }
 
     // Start on the NEXT composition tick. Seeking to the previous tick includes time the
     // window spent idle and can skip the first frames after a pause.
@@ -184,6 +164,21 @@ internal partial class App {
         frame.Freeze();
         return frame;
     }
+    static void Tint(SolidColorBrush brush,Color target,bool animate){
+        var start=brush.Color;
+        brush.BeginAnimation(SolidColorBrush.ColorProperty,null);
+        brush.Color=target;
+        if(!animate || start==target)return;
+        int time=155;
+#if TEST
+        time*=SlowMotion;
+#endif
+        var fade=new ColorAnimation(start,target,TimeSpan.FromMilliseconds(time)){
+            EasingFunction=Blend,FillBehavior=FillBehavior.Stop
+        };
+        brush.BeginAnimation(SolidColorBrush.ColorProperty,fade);
+    }
+
     void Reveal(BitmapSource old,Point center,Size bounds){
         var layer=Find<Image>("ThemeCover");
         int generation=++coverGeneration;
@@ -209,47 +204,13 @@ internal partial class App {
         To(zoom,ScaleTransform.ScaleXProperty,end,285,Blend);
         To(zoom,ScaleTransform.ScaleYProperty,end,285,Blend,finish);
     }
-    internal void Theme(int choice){
-        bool dark=choice==2 || (choice==0 && SystemDark());
-        bool change=isDark!=dark;
-        bool animate=Animate && isDark.HasValue;
-        var surface=Find<Grid>("Surface");
-        var origin=new Point(surface.ActualWidth*.84,0);
-        BitmapSource old=null;
-        if(animate && change){
-            if(!surface.IsArrangeValid)surface.UpdateLayout();
-            var control=B("Theme"+choice);
-            if(page==3)origin=control.TranslatePoint(new Point(control.ActualWidth/2,control.ActualHeight/2),surface);
-            try{old=CaptureSurface(surface);}
-            catch(InvalidOperationException){old=null;}
-            catch(OutOfMemoryException){old=null;}
-        }
-        opt.Theme=choice;
-        if(change){
-            EndCover();
-            isDark=dark;
-            var palette=dark?darkPalette:lightPalette;
-            for(int i=0;i<tokens.Length;i++){
-                var color=new SolidColorBrush((Color)ColorConverter.ConvertFromString("#"+palette[i]));
-                color.Freeze();
-                w.Resources[tokens[i]]=color;
-                trayPanel.Resources[tokens[i]]=color;
-            }
-            Find<Image>("Scene").Source=dark?night:day;
-            Intervals();
-            if(page>=0)SelectStrip("Nav",page,4,false);
-            Dot();
-        }
-        SelectStrip("Theme",choice,3,animate && page==3);
-        if(old!=null)Reveal(old,origin,surface.RenderSize);
-    }
 
-    void Hover(Button button,bool active,bool pressed=false){
+    void Hover(ButtonBase button,bool active,bool pressed=false){
         var over=button.Template?.FindName("Over",button) as Border;
         if(over==null)return;
         To(over,Alpha,pressed ? .13 : active ? .066 : 0,keyboardAction?0:pressed?100:120,Out);
     }
-    void WireButton(Button b){
+    void WireButton(ButtonBase b){
         b.MouseEnter+=(s,e)=>{if(e.StylusDevice==null)Hover(b,true,b.IsPressed);};
         b.MouseLeave+=(s,e)=>Hover(b,false);
         b.PreviewMouseLeftButtonDown+=(s,e)=>Hover(b,true,true);
@@ -258,7 +219,7 @@ internal partial class App {
     }
     void WireControls(DependencyObject root){
         foreach(var child in LogicalTreeHelper.GetChildren(root)){
-            if(child is Button b)WireButton(b);
+            if(child is ButtonBase b && !(b is CheckBox))WireButton(b);
             if(child is DependencyObject node)WireControls(node);
         }
     }
@@ -300,6 +261,7 @@ internal partial class App {
         Pwd.Clear();Username.Text=user;
         Text("Feedback").Text="";
         if(target==2)UpdateLogs();
+        if(target==3)ShowThumbnails();
         if(target==1 || previous==1)UpdateAccount();
         SelectStrip("Nav",target,4,animate);
 

@@ -1,4 +1,4 @@
-param([switch]$Tests,[switch]$Icon,[switch]$CompileTests,[switch]$TestUpdate)
+param([switch]$Tests,[switch]$Icon,[switch]$CompileTests,[switch]$TestUpdate,[switch]$ChangjiangArt)
 $ErrorActionPreference="Stop"
 Set-Location -LiteralPath $PSScriptRoot
 $ref = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
@@ -10,6 +10,16 @@ $refs+=@("/reference:$metadata","/reference:$ref\Facades\System.Runtime.dll","/r
 if(!$metadata){throw 'Install the Windows 10 or 11 SDK to build the native Wi-Fi integration.'}
 New-Item -ItemType Directory -Path 'dist','obj' -Force | Out-Null
 $flags = @('/nologo','/nostdlib','/codepage:65001','/langversion:latest','/optimize+','/deterministic+','/debug-','/platform:x64')+$refs
+# Render artwork only on explicit request. A normal build embeds the existing files.
+if($ChangjiangArt){
+  dotnet $compiler @flags /target:exe /out:obj/ChangjiangArt.exe themes/ChangjiangArt.cs
+  if($LASTEXITCODE){throw 'Campus artwork tool build failed'}
+  Push-Location -LiteralPath themes
+  try{
+    & ..\obj\ChangjiangArt.exe
+    if($LASTEXITCODE){throw 'Campus artwork render failed'}
+  }finally{Pop-Location}
+}
 if($Icon -or !(Test-Path -LiteralPath 'hubu.ico')){
   dotnet $compiler @flags /target:exe /out:obj/Icon.exe Icon.cs
   if($LASTEXITCODE){throw 'Icon tool build failed'}
@@ -18,7 +28,10 @@ if($Icon -or !(Test-Path -LiteralPath 'hubu.ico')){
 }
 $sources = @('Portal.cs','Storage.cs','Networks.cs','CampusHttp.cs','CampusPanel.cs','CampusSession.cs','SignIn.cs')
 if(Test-Path 'App.cs'){
-  $sources+=@('App.cs','Motion.cs','Tray.cs','Updates.cs','Install.cs','UpdatePanel.cs','/resource:update.pub','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
+  $sources+=@('App.cs','Appearance.cs','Motion.cs','Tray.cs','Updates.cs','Install.cs','UpdatePanel.cs','/resource:update.pub','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
+  foreach($scene in 'wuchang-day','wuchang-night','changjiang-day','changjiang-night'){
+    $sources+="/resource:themes/$scene.jpg,$scene.jpg"
+  }
   dotnet $compiler @flags /target:winexe /main:Hubu.App /out:dist/HUBU-NetAuth.exe @sources
   if($LASTEXITCODE){throw 'Build failed'}
 }
