@@ -257,6 +257,7 @@ internal partial class App {
         int previous=page;
         page=target;
         if(previous==0)StopPulse();
+        if(previous==2)ConfirmClear(false);
         if(previous>=0)EndCover();
         Pwd.Clear();Username.Text=user;
         Text("Feedback").Text="";

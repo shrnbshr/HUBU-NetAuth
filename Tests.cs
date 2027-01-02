@@ -133,8 +133,12 @@ class Tests {
                 return;
             }
             UpdateTests.CheckManifest();
-            if(args.Length>0 && args[0]=="--motion"){
-                App.ExerciseMotion();
+            if(args.Length==0 || args[0]=="--logs"){
+                App.CheckLogPage();
+                if(args.Length>0)return;
+            }
+            if(args.Length>0 && (args[0]=="--motion" || args[0]=="--log-motion")){
+                App.ExerciseMotion(args[0]=="--log-motion");
                 return;
             }
             if(args.Length>0 && args[0]=="--test-store"){

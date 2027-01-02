@@ -112,6 +112,7 @@ internal partial class App {
         if(change){
             if(modeChange){
                 EndCover();
+                LogColors(dark);
                 w.Resources["Scrim"]=new SolidColorBrush(dark?Color.FromArgb(102,0,0,0):Color.FromArgb(102,7,24,32));
                 w.Resources["Shadow"]=trayPanel.Resources["Shadow"]=dark?Colors.Black:Color.FromRgb(0,25,34);
                 Find<Border>("NightShade").Visibility=dark?Visibility.Visible:Visibility.Collapsed;

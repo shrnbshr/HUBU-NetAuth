@@ -3,6 +3,26 @@
  Background="{DynamicResource Paper}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
  <Window.Resources>
+  <Style x:Key="SlimScrollBar" TargetType="ScrollBar">
+   <Setter Property="Width" Value="12"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ScrollBar">
+     <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Margin="0,3,0,5">
+      <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb MinHeight="22" Cursor="Hand">
+       <Thumb.Template><ControlTemplate TargetType="Thumb">
+        <Grid Background="Transparent"><Border Name="Grip" Width="5" Background="{DynamicResource Muted}" CornerRadius="3" Opacity=".42"/></Grid>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Opacity" Value=".8"/></Trigger>
+         <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate></Thumb.Template>
+      </Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+     </Track>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
   <Style x:Key="Note" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
   <Style TargetType="Button">
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -229,12 +249,7 @@
      </StackPanel>
     </Border>
    </Grid>
-   <StackPanel Name="Page2" Visibility="Hidden" Margin="44,22">
-    <DockPanel><Button Name="ClearLogs" DockPanel.Dock="Right" VerticalAlignment="Top"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Text="&#xE74D;"/><Border Width="9"/><TextBlock VerticalAlignment="Center" Text="清空日志"/></StackPanel></Button><TextBlock Text="运行日志" FontSize="25" FontWeight="DemiBold" Margin="0,0,0,20"/></DockPanel>
-    <Border Background="{DynamicResource Soft}" Padding="17,13" CornerRadius="10"><TextBlock Name="Summary"/></Border>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Height="320" Margin="0,10,0,8"><TextBlock Name="Logs" LineHeight="31" TextWrapping="Wrap"/></ScrollViewer>
-    <TextBlock Text="仅在本机保留最近 200 条记录" Style="{StaticResource Note}"/>
-   </StackPanel>
+   <Border Name="Page2" Visibility="Hidden" Margin="44,22,44,18"/>
    <StackPanel Name="Page3" Visibility="Hidden" Margin="44,16,44,4">
     <DockPanel Height="40" Margin="0,0,0,3">
      <Button Name="Exit" DockPanel.Dock="Right" Padding="16,8" ToolTip="停止监测并退出。关闭主窗口会保留托盘运行。">
@@ -397,26 +412,7 @@
       <StackPanel Name="ManagerBody" Margin="0,18,0,0">
        <ScrollViewer Name="NetworkScroll" MaxHeight="305" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
         <ScrollViewer.Resources>
-         <Style TargetType="ScrollBar">
-          <Setter Property="Width" Value="12"/>
-          <Setter Property="Template"><Setter.Value>
-           <ControlTemplate TargetType="ScrollBar">
-            <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Margin="0,3,0,5">
-             <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
-             <Track.Thumb><Thumb MinHeight="22" Cursor="Hand">
-              <Thumb.Template><ControlTemplate TargetType="Thumb">
-               <Grid Background="Transparent"><Border Name="Grip" Width="5" Background="{DynamicResource Muted}" CornerRadius="3" Opacity=".42"/></Grid>
-               <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Opacity" Value=".8"/></Trigger>
-                <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
-               </ControlTemplate.Triggers>
-              </ControlTemplate></Thumb.Template>
-             </Thumb></Track.Thumb>
-             <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
-            </Track>
-           </ControlTemplate>
-          </Setter.Value></Setter>
-         </Style>
+         <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBar}"/>
         </ScrollViewer.Resources>
         <StackPanel Name="NetworkRows"/>
        </ScrollViewer>

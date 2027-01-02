@@ -28,7 +28,7 @@ if($Icon -or !(Test-Path -LiteralPath 'hubu.ico')){
 }
 $sources = @('Portal.cs','Storage.cs','Networks.cs','CampusHttp.cs','CampusPanel.cs','CampusSession.cs','SignIn.cs')
 if(Test-Path 'App.cs'){
-  $sources+=@('App.cs','Appearance.cs','Motion.cs','Tray.cs','Updates.cs','Install.cs','UpdatePanel.cs','/resource:update.pub','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
+  $sources+=@('App.cs','Appearance.cs','Motion.cs','LogHistory.cs','LogPanel.cs','/resource:LogPanel.xaml','Tray.cs','Updates.cs','Install.cs','UpdatePanel.cs','/resource:update.pub','/resource:Tray.xaml','/resource:Window.xaml','/resource:day.png','/resource:night.png','/resource:hubu.ico','/win32icon:hubu.ico','/win32manifest:app.manifest')
   foreach($scene in 'wuchang-day','wuchang-night','changjiang-day','changjiang-night'){
     $sources+="/resource:themes/$scene.jpg,$scene.jpg"
   }
@@ -36,7 +36,7 @@ if(Test-Path 'App.cs'){
   if($LASTEXITCODE){throw 'Build failed'}
 }
 if($Tests -or $CompileTests -or $TestUpdate){
-  dotnet $compiler @flags /define:TEST /target:exe /main:Hubu.Tests /out:obj/Tests.exe @sources Tests.cs NetworkTests.cs SignInTests.cs MotionTests.cs UpdateTests.cs
+  dotnet $compiler @flags /define:TEST /target:exe /main:Hubu.Tests /out:obj/Tests.exe @sources Tests.cs NetworkTests.cs SignInTests.cs MotionTests.cs LogTests.cs UpdateTests.cs
   if($LASTEXITCODE){throw 'Test build failed'}
   if($Tests){
     & .\obj\Tests.exe

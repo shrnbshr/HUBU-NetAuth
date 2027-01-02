@@ -32,6 +32,7 @@ internal partial class App {
         timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
         timer.Tick+=(s,e)=>{
             if(connected && w.IsVisible && page==0)Stats();
+            if(page==2 && w.IsVisible && history.Day!=DateTime.Today)UpdateLogs();
             if(!busy && loginOp==null && PollDue(due-clock.Elapsed))Run();
         };
         SystemEvents.PowerModeChanged+=Power;

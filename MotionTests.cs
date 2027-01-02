@@ -137,7 +137,7 @@ internal partial class App {
             Assert(B("Repo").IsEnabled && target=="https://github.com/shrnbshr/HUBU-NetAuth" && (string)B("Repo").ToolTip==target,"wrong repository link");
             Console.WriteLine("Passed: GitHub author and repository buttons, theme "+choice);
         }finally{openBrowser=browser;}
-        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V2.0.0","author or version mismatch");
+        Assert(Text("AuthorText").Text.Contains("shrnbshr") && Text("VersionText").Text=="V2.1.0","author or version mismatch");
     }
     static void TestClick(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));
     static void PrepareTestWindow(Window window){
@@ -145,7 +145,7 @@ internal partial class App {
         window.Left=-14000;window.Top=-14000;window.Opacity=0;window.ShowInTaskbar=false;window.ShowActivated=false;
     }
     static void Trace(string line){Console.WriteLine(line);}
-    internal static void ExerciseMotion(){
+    internal static void ExerciseMotion(bool logsOnly=false){
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         var ui=new App(true);
         PrepareTestWindow(ui.w);PrepareTestWindow(ui.trayPanel);
@@ -153,8 +153,9 @@ internal partial class App {
         ui.Theme(1);ui.w.Show();
         app.Dispatcher.BeginInvoke(new Action(async ()=>{
             try{
-                await ui.CheckMotion();
-                Trace("Passed: transitions, interruption, inactive page input, reduced motion, footer and tray");
+                if(!logsOnly)await ui.CheckMotion();
+                await ui.CheckLogMotion();
+                if(!logsOnly)Trace("Passed: transitions, interruption, inactive page input, reduced motion, footer and tray");
             }catch(Exception e){
                 Console.WriteLine(e.ToString());
                 Environment.ExitCode=1;

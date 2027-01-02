@@ -20,9 +20,9 @@ using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("HUBU NetAuth")]
 [assembly:AssemblyProduct("HUBU NetAuth")]
-[assembly:AssemblyVersion("2.0.0.0")]
-[assembly:AssemblyFileVersion("2.0.0.0")]
-[assembly:AssemblyInformationalVersion("V2.0.0")]
+[assembly:AssemblyVersion("2.1.0.0")]
+[assembly:AssemblyFileVersion("2.1.0.0")]
+[assembly:AssemblyInformationalVersion("V2.1.0")]
 [assembly:AssemblyCompany("shrnbshr")]
 namespace Hubu {
 internal partial class App {
@@ -67,16 +67,12 @@ internal partial class App {
         button.ToolTip=link.AbsoluteUri;
         Click(key,()=>LaunchSite(link.AbsoluteUri));
     }
-    void UpdateLogs(){
-        Text("Logs").Text=logs.Count==0?"暂无记录":string.Join("\n",logs);
-        Text("Summary").Text="最近掉线    "+opt.Drop+"                   最近重连耗时    "+opt.Elapsed;
-    }
     void Log(string s){
         if(preview)return;
         logs.Insert(0,DateTime.Now.ToString("MM-dd   HH:mm:ss")+"       "+s);
         if(logs.Count>200)logs.RemoveAt(200);
         if(!Options.WriteLogs(logs))Text("Foot").Text="无法写入本地日志";
-        if(page==2)UpdateLogs();
+        if(page==2 && w.IsVisible)UpdateLogs();
     }
     void Persist(){
         if(!preview && !opt.Save())MessageBox.Show(w,"无法保存偏好设置，请检查本地文件夹权限。","HUBU NetAuth");
@@ -160,9 +156,6 @@ internal partial class App {
             Text("Feedback").Text="已移除账户。";Persist();UpdateAccount();Reset();Log("已移除本机账户");
         });
         BindNetworks();
-        Click("ClearLogs",()=>{
-            logs.Clear();opt.Drop=opt.Elapsed="暂无";Persist();Options.WriteLogs(logs);UpdateLogs();
-        });
     }
     Action<string> openBrowser=url=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
     void LaunchSite(string url){
@@ -191,9 +184,13 @@ internal partial class App {
         SystemEvents.UserPreferenceChanged+=Pref;
         StartMonitoring();
     }
-    void Hide(){CancelLogin();CloseNetworks();Pwd.Clear();EndCover();StopPulse();w.Hide();}
+    void Hide(){
+        if(page==2)ConfirmClear(false);
+        CancelLogin();CloseNetworks();Pwd.Clear();EndCover();StopPulse();w.Hide();
+    }
     public void Show(){
         DismissTray();w.Show();w.WindowState=WindowState.Normal;w.Activate();
+        if(page==2)UpdateLogs();
         if(page==1 && Username.Text=="" && !NetworkOpen && !SigningIn)Username.Focus();
     }
     void Pref(object s,UserPreferenceChangedEventArgs e)=>w.Dispatcher.BeginInvoke(new Action(()=>{if(opt.Theme==0)Theme(0);}));
